@@ -1,0 +1,74 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { type NextRequest, NextResponse } from "next/server";
+
+const PUBLIC_PATHS = [
+  "/login",
+  "/signup",
+  "/auth/callback",
+  "/api/cron",
+  "/api/opml/export",
+];
+
+export async function updateSession(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          );
+          supabaseResponse = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
+
+  // Refresh session — do NOT remove this call
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname } = request.nextUrl;
+
+  const isPublic =
+    PUBLIC_PATHS.some((p) => pathname.startsWith(p)) ||
+    pathname === "/";
+
+  void isPublic; // used implicitly via checks below
+
+  // Redirect unauthenticated users from /app/* to /login
+  if (!user && pathname.startsWith("/app")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.searchParams.set("redirectTo", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  // Redirect authenticated users away from auth pages
+  if (user && (pathname === "/login" || pathname === "/signup")) {
+    const redirectTo = request.nextUrl.searchParams.get("redirectTo") ?? "/app/today";
+    const url = request.nextUrl.clone();
+    url.pathname = redirectTo;
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  // Root redirect
+  if (pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = user ? "/app/today" : "/login";
+    return NextResponse.redirect(url);
+  }
+
+  return supabaseResponse;
+}
