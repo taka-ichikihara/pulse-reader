@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { CalendarDays } from "lucide-react";
 import { ArticleList } from "@/components/article-list";
@@ -17,6 +17,15 @@ function TodayContent() {
     source_id: searchParams.get("source_id") ?? "",
     unread_only: false,
   });
+
+  // Sincroniza os filtros sempre que a URL mudar (navegação pelo sidebar)
+  useEffect(() => {
+    setFilters((prev) => ({
+      ...prev,
+      folder_id: searchParams.get("folder_id") ?? "",
+      source_id: searchParams.get("source_id") ?? "",
+    }));
+  }, [searchParams]);
 
   return (
     <>
