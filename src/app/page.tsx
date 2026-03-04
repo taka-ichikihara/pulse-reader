@@ -1,4 +1,7 @@
-// Middleware handles root redirect to /app/today or /login
+import { redirect } from "next/navigation";
+
+export const dynamic = "force-dynamic";
+
 export default function RootPage() {
-  return null;
+  redirect("/login");
 }
