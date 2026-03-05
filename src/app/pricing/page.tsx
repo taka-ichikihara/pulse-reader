@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Check, Zap } from "lucide-react";
 
-export default function PricingPage() {
+const features = [
+  "Feeds RSS ilimitados",
+  "Leitura organizada por pastas",
+  "Artigos salvos",
+  "Leitor sem distrações",
+  "Suporte por email",
+];
+
+function PricingContent() {
   const [loading, setLoading] = useState<"monthly" | "annual" | null>(null);
-  const router = useRouter();
   const searchParams = useSearchParams();
   const canceled = searchParams.get("canceled");
   const expired = searchParams.get("expired");
@@ -30,11 +37,8 @@ export default function PricingPage() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center px-4 py-16">
-      {/* Header */}
       <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold text-white mb-4">
-          Pulse Reader
-        </h1>
+        <h1 className="text-4xl font-bold text-white mb-4">Pulse Reader</h1>
         {expired && (
           <div className="mb-4 px-4 py-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg text-yellow-400 text-sm">
             Seu trial de 7 dias expirou. Escolha um plano para continuar.
@@ -45,12 +49,9 @@ export default function PricingPage() {
             Sua assinatura foi cancelada. Reative quando quiser.
           </div>
         )}
-        <p className="text-gray-400 text-lg">
-          Comece grátis por 7 dias. Cancele quando quiser.
-        </p>
+        <p className="text-gray-400 text-lg">Comece grátis por 7 dias. Cancele quando quiser.</p>
       </div>
 
-      {/* Pricing cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl">
         {/* Mensal */}
         <div className="relative bg-[#141414] border border-white/10 rounded-2xl p-8 flex flex-col">
@@ -120,10 +121,10 @@ export default function PricingPage() {
   );
 }
 
-const features = [
-  "Feeds RSS ilimitados",
-  "Leitura organizada por pastas",
-  "Artigos salvos",
-  "Leitor sem distrações",
-  "Suporte por email",
-];
+export default function PricingPage() {
+  return (
+    <Suspense>
+      <PricingContent />
+    </Suspense>
+  );
+}
