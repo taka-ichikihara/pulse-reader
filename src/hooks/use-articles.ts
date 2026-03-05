@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { ArticleWithState, ArticlesQuery } from "@/types";
-import { buildQueryString } from "@/lib/utils";
+import { buildQueryString, basePath } from "@/lib/utils";
 
 // ── Keys ────────────────────────────────────────────────────────────────────
 
@@ -31,7 +31,7 @@ async function fetchArticles(
     days: filters.days,
   });
 
-  const res = await fetch(`/api/articles${qs}`);
+  const res = await fetch(`${basePath}/api/articles${qs}`);
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     throw new Error(err.error ?? "Failed to fetch articles");
@@ -64,7 +64,7 @@ export function useMarkRead() {
       id: string;
       is_read: boolean;
     }) => {
-      const res = await fetch(`/api/articles/${id}/state`, {
+      const res = await fetch(`${basePath}/api/articles/${id}/state`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_read }),
@@ -108,7 +108,7 @@ export function useToggleSaved() {
       id: string;
       is_saved: boolean;
     }) => {
-      const res = await fetch(`/api/articles/${id}/state`, {
+      const res = await fetch(`${basePath}/api/articles/${id}/state`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_saved }),

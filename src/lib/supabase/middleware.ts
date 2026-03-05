@@ -7,6 +7,9 @@ const PUBLIC_PATHS = [
   "/auth/callback",
   "/api/cron",
   "/api/opml/export",
+  "/api/stripe/webhook",
+  "/pricing",
+  "/app/payment",
 ];
 
 export async function updateSession(request: NextRequest) {
@@ -52,6 +55,32 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/login";
     url.searchParams.set("redirectTo", pathname);
     return NextResponse.redirect(url);
+  }
+
+  // Paywall: verificar assinatura para rotas /app/* (exceto /app/payment/*)
+  if (user && pathname.startsWith("/app") && !pathname.startsWith("/app/payment")) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("subscription_status, trial_ends_at, is_admin")
+      .eq("id", user.id)
+      .single();
+
+    if (profile && !profile.is_admin) {
+      const status = profile.subscription_status;
+      const trialEndsAt = profile.trial_ends_at ? new Date(profile.trial_ends_at) : null;
+      const now = new Date();
+
+      const blocked =
+        status === "canceled" ||
+        (status === "trialing" && trialEndsAt !== null && trialEndsAt < now);
+
+      if (blocked) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/pricing";
+        url.searchParams.set("expired", "true");
+        return NextResponse.redirect(url);
+      }
+    }
   }
 
   // Redirect authenticated users away from auth pages

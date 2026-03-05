@@ -56,3 +56,6 @@ export function buildQueryString(params: Record<string, string | number | boolea
 
 /** Sleep for ms milliseconds */
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Base path prefix for client-side API fetch calls (empty in dev, /pulse-reader in prod) */
+export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";

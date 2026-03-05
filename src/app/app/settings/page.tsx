@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Download, Globe, Settings, Upload } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import type { Lang } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { cn, basePath } from "@/lib/utils";
 
 export default function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -29,7 +29,7 @@ export default function SettingsPage() {
     formData.append("file", file);
 
     try {
-      const res = await fetch("/api/opml/import", { method: "POST", body: formData });
+      const res = await fetch(`${basePath}/api/opml/import`, { method: "POST", body: formData });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Import failed");
       setImportResult(json.data);

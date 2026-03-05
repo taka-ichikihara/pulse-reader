@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/sidebar";
 import { MobileSidebarToggle } from "@/components/mobile-sidebar";
 import { LanguageProvider } from "@/contexts/language-context";
+import { TrialBanner } from "@/components/trial-banner";
 
 export default async function AppLayout({
   children,
@@ -16,23 +17,37 @@ export default async function AppLayout({
     redirect("/login");
   }
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("subscription_status, trial_ends_at")
+    .eq("id", user.id)
+    .single();
+
+  const showTrialBanner =
+    profile?.subscription_status === "trialing" && !!profile?.trial_ends_at;
+
   return (
     <LanguageProvider>
-      <div className="flex h-screen overflow-hidden bg-background">
-        {/* Desktop sidebar */}
-        <aside className="hidden md:flex flex-shrink-0">
-          <Sidebar />
-        </aside>
+      <div className="flex flex-col h-screen overflow-hidden bg-background">
+        {showTrialBanner && (
+          <TrialBanner trialEndsAt={profile.trial_ends_at!} />
+        )}
+        <div className="flex flex-1 overflow-hidden">
+          {/* Desktop sidebar */}
+          <aside className="hidden md:flex flex-shrink-0">
+            <Sidebar />
+          </aside>
 
-        {/* Mobile sidebar (drawer) */}
-        <MobileSidebarToggle />
+          {/* Mobile sidebar (drawer) */}
+          <MobileSidebarToggle />
 
-        {/* Main content */}
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-7xl px-4 py-6">
-            {children}
-          </div>
-        </main>
+          {/* Main content */}
+          <main className="flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-7xl px-4 py-6">
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
     </LanguageProvider>
   );
