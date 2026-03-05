@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClientDirect } from "@/lib/supabase/server";
 
 export default async function AdminLayout({
   children,
@@ -11,7 +11,9 @@ export default async function AdminLayout({
 
   if (!user) redirect("/login?redirectTo=/admin");
 
-  const { data: profile } = await supabase
+  // Usa service client para bypassar RLS e ler is_admin diretamente
+  const service = createServiceClientDirect();
+  const { data: profile } = await service
     .from("profiles")
     .select("is_admin")
     .eq("id", user.id)
