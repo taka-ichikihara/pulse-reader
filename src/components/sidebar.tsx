@@ -8,6 +8,7 @@ import {
   CalendarDays,
   ChevronRight,
   Folder,
+  LayoutDashboard,
   LogOut,
   Rss,
   Settings,
@@ -21,6 +22,7 @@ import type { Source } from "@/types";
 
 interface SidebarProps {
   onClose?: () => void;
+  isAdmin?: boolean;
 }
 
 const FOLDER_COLORS = [
@@ -88,7 +90,7 @@ function ColorPicker({
   );
 }
 
-export function Sidebar({ onClose }: SidebarProps) {
+export function Sidebar({ onClose, isAdmin }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: folders } = useFolders();
@@ -297,6 +299,21 @@ export function Sidebar({ onClose }: SidebarProps) {
         {BOTTOM_ITEMS.map((item) => (
           <NavLink key={item.href} {...item} />
         ))}
+        {isAdmin && (
+          <Link
+            href="/admin"
+            onClick={onClose}
+            className={cn(
+              "flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors",
+              isActive("/admin")
+                ? "bg-blue-500/10 text-blue-400 font-medium"
+                : "text-blue-400/70 hover:bg-muted hover:text-blue-400"
+            )}
+          >
+            <LayoutDashboard className="w-4 h-4 flex-shrink-0" />
+            Admin
+          </Link>
+        )}
         <button
           onClick={handleSignOut}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"

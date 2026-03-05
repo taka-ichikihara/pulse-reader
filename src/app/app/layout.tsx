@@ -19,12 +19,14 @@ export default async function AppLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("subscription_status, trial_ends_at")
+    .select("subscription_status, trial_ends_at, is_admin")
     .eq("id", user.id)
     .single();
 
   const showTrialBanner =
     profile?.subscription_status === "trialing" && !!profile?.trial_ends_at;
+
+  const isAdmin = profile?.is_admin === true;
 
   return (
     <LanguageProvider>
@@ -35,11 +37,11 @@ export default async function AppLayout({
         <div className="flex flex-1 overflow-hidden">
           {/* Desktop sidebar */}
           <aside className="hidden md:flex flex-shrink-0">
-            <Sidebar />
+            <Sidebar isAdmin={isAdmin} />
           </aside>
 
           {/* Mobile sidebar (drawer) */}
-          <MobileSidebarToggle />
+          <MobileSidebarToggle isAdmin={isAdmin} />
 
           {/* Main content */}
           <main className="flex-1 overflow-y-auto">

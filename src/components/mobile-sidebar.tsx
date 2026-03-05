@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Sidebar } from "./sidebar";
 
-export function MobileSidebarToggle() {
+export function MobileSidebarToggle({ isAdmin }: { isAdmin?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -34,7 +34,7 @@ export function MobileSidebarToggle() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <Sidebar onClose={() => setOpen(false)} />
+            <Sidebar onClose={() => setOpen(false)} isAdmin={isAdmin} />
           </div>
         </>
       )}
