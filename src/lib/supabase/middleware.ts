@@ -49,8 +49,8 @@ export async function updateSession(request: NextRequest) {
 
   void isPublic; // used implicitly via checks below
 
-  // Redirect unauthenticated users from /app/* to /login
-  if (!user && pathname.startsWith("/app")) {
+  // Redirect unauthenticated users from /app/* and /admin to /login
+  if (!user && (pathname.startsWith("/app") || pathname.startsWith("/admin"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirectTo", pathname);
