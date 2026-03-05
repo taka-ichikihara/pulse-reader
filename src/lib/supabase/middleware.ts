@@ -10,6 +10,7 @@ const PUBLIC_PATHS = [
   "/api/stripe/webhook",
   "/pricing",
   "/app/payment",
+  "/auth/confirm",
 ];
 
 export async function updateSession(request: NextRequest) {
