@@ -5,10 +5,7 @@ import postgres from "postgres";
 const sql = postgres(process.env.DATABASE_URL!);
 
 export const auth = betterAuth({
-  database: {
-    dialect: "pg",
-    db: sql as never,
-  },
+  database: sql as never,
   user: {
     additionalFields: {
       name: { type: "string", required: false },
