@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      allowedOrigins: ["localhost:3000", "www.taketakeia.com.br"],
+      allowedOrigins: ["localhost:3000", "app.taketakeia.com.br"],
     },
   },
 };
