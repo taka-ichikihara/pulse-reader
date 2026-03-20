@@ -26,7 +26,7 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     },
   },
-  basePath: "/pulse-reader/api/auth",
+  basePath: "/api/auth",
   trustedOrigins: [
     "https://app.taketakeia.com.br",
     "http://localhost:3000",

@@ -2,7 +2,7 @@ import { createAuthClient } from "better-auth/react";
 
 export const authClient = createAuthClient({
   baseURL: process.env.NEXT_PUBLIC_APP_URL ?? "",
-  basePath: "/pulse-reader/api/auth",
+  basePath: "/pulse-reader/api/auth",  // includes Next.js basePath prefix
 });
 
 export const {
