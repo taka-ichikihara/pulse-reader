@@ -22,6 +22,16 @@ export default async function AppLayout({
 
   const isAdmin = profile?.is_admin === true;
 
+  // Paywall check
+  if (profile && !isAdmin) {
+    const status = profile.subscription_status as string;
+    const trialEndsAt = profile.trial_ends_at ? new Date(profile.trial_ends_at as string) : null;
+    const blocked =
+      status === "canceled" ||
+      (status === "trialing" && trialEndsAt !== null && trialEndsAt < new Date());
+    if (blocked) redirect("/pricing?expired=true");
+  }
+
   const trialDaysLeft =
     profile?.subscription_status === "trialing" && profile?.trial_ends_at
       ? Math.ceil(
