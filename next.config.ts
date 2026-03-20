@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       allowedOrigins: ["localhost:3000", "app.taketakeia.com.br"],
     },
+    nodeMiddleware: true,
   },
 };
 
