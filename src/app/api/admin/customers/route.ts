@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
   `;
 
   const total = rows.length > 0 ? Number(rows[0].total_count) : 0;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const customers = rows.map(({ total_count: _tc, ...r }) => r);
   return NextResponse.json({ customers, total, page, pageSize });
 }
