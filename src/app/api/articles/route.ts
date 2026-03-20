@@ -104,14 +104,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Read/saved filters — applied via user_article_state join
-  if (saved_only) {
-    query = query.eq("user_article_state.user_id", user.id).eq("user_article_state.is_saved", true);
-  }
+  // Fetch more rows when post-filtering is needed so pagination stays accurate
+  const fetchLimit = (saved_only || unread_only) ? MAX_LIMIT : limit + 1;
 
   query = query
     .order("published_at", { ascending: false, nullsFirst: false })
-    .limit(limit + 1); // fetch +1 to determine if there's a next page
+    .limit(fetchLimit);
 
   const { data: initialRows, error, count: initialCount } = await query;
   let rows = initialRows;
@@ -138,8 +136,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const hasMore = (rows?.length ?? 0) > limit;
-  const articles = (rows ?? []).slice(0, limit);
+  const articles = (rows ?? []).slice(0, (saved_only || unread_only) ? undefined : limit);
 
   // Normalize user_article_state (LEFT join returns array or null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -167,19 +164,25 @@ export async function GET(request: NextRequest) {
     };
   });
 
-  // Apply unread filter post-normalization
-  const filtered = unread_only
-    ? normalized.filter((a) => !a.is_read)
-    : normalized;
+  // Apply read/saved filters post-normalization
+  const filtered = normalized
+    .filter((a) => !unread_only || !a.is_read)
+    .filter((a) => !saved_only || a.is_saved);
+
+  const hasMore = (saved_only || unread_only)
+    ? filtered.length > limit
+    : (rows?.length ?? 0) > limit;
+
+  const finalArticles = filtered.slice(0, limit);
 
   const next_cursor =
-    hasMore && articles.length > 0
-      ? articles[articles.length - 1].published_at
+    hasMore && finalArticles.length > 0
+      ? finalArticles[finalArticles.length - 1].published_at
       : null;
 
   return NextResponse.json({
     data: {
-      articles: filtered,
+      articles: finalArticles,
       next_cursor,
       total: count ?? 0,
     },
