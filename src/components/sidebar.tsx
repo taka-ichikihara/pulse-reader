@@ -10,12 +10,15 @@ import {
   Folder,
   LayoutDashboard,
   LogOut,
+  Moon,
   Rss,
   Settings,
+  Sun,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useTheme } from "next-themes";
+import { cn, basePath } from "@/lib/utils";
 import { useFolders, useUpdateFolder } from "@/hooks/use-folders";
-import { createClient } from "@/lib/supabase/client";
+import { signOut } from "@/lib/auth-client";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/contexts/language-context";
 import type { Source } from "@/types";
@@ -96,6 +99,9 @@ export function Sidebar({ onClose, isAdmin }: SidebarProps) {
   const { data: folders } = useFolders();
   const updateFolder = useUpdateFolder();
   const { t } = useLanguage();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
   const [colorPickerFor, setColorPickerFor] = useState<string | null>(null);
@@ -113,8 +119,7 @@ export function Sidebar({ onClose, isAdmin }: SidebarProps) {
   ];
 
   async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOut();
     router.push("/login");
     router.refresh();
   }
@@ -182,12 +187,14 @@ export function Sidebar({ onClose, isAdmin }: SidebarProps) {
   return (
     <div className="flex flex-col h-full bg-background border-r border-border w-64">
       {/* Logo */}
-      <div className="px-4 py-4 border-b border-border">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center">
-            <Rss className="w-4 h-4 text-primary-foreground" />
-          </div>
-          <span className="font-semibold text-base">PulseReader</span>
+      <div className="px-4 py-5 border-b border-border">
+        <div className="bg-white rounded-xl px-3 py-2 inline-flex">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`${basePath}/logo.png`}
+            alt="Pulse Reader"
+            className="h-56 w-auto object-contain"
+          />
         </div>
       </div>
 
@@ -314,6 +321,34 @@ export function Sidebar({ onClose, isAdmin }: SidebarProps) {
             Admin
           </Link>
         )}
+        {/* Theme toggle */}
+        <div className="flex gap-1 px-1 py-1 rounded-lg bg-muted">
+          <button
+            onClick={() => setTheme("light")}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors",
+              mounted && theme === "light"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Sun className="w-3.5 h-3.5" />
+            Claro
+          </button>
+          <button
+            onClick={() => setTheme("dark")}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors",
+              mounted && theme === "dark"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Moon className="w-3.5 h-3.5" />
+            Escuro
+          </button>
+        </div>
+
         <button
           onClick={handleSignOut}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"

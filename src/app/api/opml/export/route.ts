@@ -1,35 +1,24 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getServerUser } from "@/lib/auth-server";
+import { db } from "@/lib/db";
 import { generateOpml } from "@/lib/feed/opml";
 
-/** GET /api/opml/export — download OPML of user's sources */
 export async function GET() {
-  const supabase = await createClient();
-  const { data: { user }, error: authErr } = await supabase.auth.getUser();
-  if (authErr || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const user = await getServerUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { data: sources, error } = await supabase
-    .from("sources")
-    .select(`
-      id, title, feed_url, site_url,
-      folder_sources(
-        folders(id, name)
-      )
-    `)
-    .eq("user_id", user.id)
-    .order("title", { ascending: true });
+  const rows = await db`
+    SELECT s.title, s.feed_url, s.site_url,
+      COALESCE(json_agg(json_build_object('id', f.id, 'name', f.name))
+        FILTER (WHERE f.id IS NOT NULL), '[]') AS folders
+    FROM sources s
+    LEFT JOIN folder_sources fs ON fs.source_id = s.id
+    LEFT JOIN folders f ON f.id = fs.folder_id
+    WHERE s.user_id = ${user.id}::uuid
+    GROUP BY s.id ORDER BY s.title ASC
+  `;
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  const normalized = (sources ?? []).map((s) => ({
-    title: s.title,
-    feed_url: s.feed_url,
-    site_url: s.site_url,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    folders: (s.folder_sources ?? []).map((fs: any) => fs.folders as { id: string; name: string }),
-  }));
-
-  const opmlXml = generateOpml(normalized);
+  const opmlXml = generateOpml(rows as unknown as Parameters<typeof generateOpml>[0]);
 
   return new NextResponse(opmlXml, {
     headers: {

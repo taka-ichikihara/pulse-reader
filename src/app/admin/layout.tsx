@@ -1,25 +1,17 @@
 import { redirect } from "next/navigation";
-import { createClient, createServiceClientDirect } from "@/lib/supabase/server";
+import { getServerUser } from "@/lib/auth-server";
+import { db } from "@/lib/db";
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
+  const user = await getServerUser();
   if (!user) redirect("/login?redirectTo=/admin");
 
-  // Usa service client para bypassar RLS e ler is_admin diretamente
-  const service = createServiceClientDirect();
-  const { data: profile } = await service
-    .from("profiles")
-    .select("is_admin")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile?.is_admin) redirect("/app/today");
+  const rows = await db`SELECT is_admin FROM profiles WHERE id = ${user.id}::uuid LIMIT 1`;
+  if (!rows[0]?.is_admin) redirect("/app/today");
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white">

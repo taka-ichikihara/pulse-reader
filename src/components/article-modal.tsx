@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import { ArrowUpRight, Bookmark, BookmarkCheck, X } from "lucide-react";
-import { cn, formatRelativeDate, stripHtml } from "@/lib/utils";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Bookmark, BookmarkCheck, Loader2, X } from "lucide-react";
+import { cn, formatRelativeDate, stripHtml, basePath } from "@/lib/utils";
 import type { ArticleWithState } from "@/types";
 import { useToggleSaved } from "@/hooks/use-articles";
 
@@ -14,6 +14,8 @@ interface ArticleModalProps {
 
 export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
   const toggleSaved = useToggleSaved();
+  const [fullContent, setFullContent] = useState<string | null>(null);
+  const [fetchingFull, setFetchingFull] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -27,10 +29,24 @@ export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
+  // Busca conteúdo completo quando o feed não tem
+  useEffect(() => {
+    if (!open || !article) { setFullContent(null); return; }
+    if (article.content_html) { setFullContent(null); return; }
+
+    setFetchingFull(true);
+    fetch(`${basePath}/api/article-content?url=${encodeURIComponent(article.url)}`)
+      .then((r) => r.json())
+      .then((data) => { if (data.content) setFullContent(data.content); })
+      .catch(() => null)
+      .finally(() => setFetchingFull(false));
+  }, [open, article]);
+
   if (!open || !article) return null;
 
   const timeAgo = formatRelativeDate(article.published_at ?? article.created_at);
-  const hasContent = !!article.content_html;
+  const displayContent = article.content_html ?? fullContent;
+  const hasContent = !!displayContent;
   const fallbackText = stripHtml(article.summary ?? "");
 
   return (
@@ -124,10 +140,15 @@ export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
             )}
 
             {/* Conteúdo do artigo */}
-            {hasContent ? (
+            {fetchingFull ? (
+              <div className="flex items-center gap-2 text-zinc-500 text-sm py-8">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Carregando artigo completo…
+              </div>
+            ) : hasContent ? (
               <div
                 className="article-content prose-reader"
-                dangerouslySetInnerHTML={{ __html: article.content_html! }}
+                dangerouslySetInnerHTML={{ __html: displayContent! }}
               />
             ) : fallbackText ? (
               <p className="text-zinc-300 text-base leading-relaxed">

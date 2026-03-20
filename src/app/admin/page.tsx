@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { db } from "@/lib/db";
 import { MetricCard } from "@/components/admin/metric-card";
 import { CustomerTable } from "@/components/admin/customer-table";
 
@@ -6,17 +6,11 @@ const MONTHLY_PRICE = 29;
 const ANNUAL_PRICE_PER_MONTH = 249 / 12;
 
 export default async function AdminPage() {
-  const supabase = await createClient();
+  const profiles = await db`SELECT subscription_status, plan FROM profiles WHERE is_admin = false`;
 
-  const { data: profiles } = await supabase
-    .from("profiles")
-    .select("subscription_status, plan")
-    .neq("is_admin", true);
-
-  const all = profiles ?? [];
-  const active = all.filter((p) => p.subscription_status === "active");
-  const trialing = all.filter((p) => p.subscription_status === "trialing");
-  const pastDue = all.filter((p) => p.subscription_status === "past_due");
+  const active = profiles.filter((p) => p.subscription_status === "active");
+  const trialing = profiles.filter((p) => p.subscription_status === "trialing");
+  const pastDue = profiles.filter((p) => p.subscription_status === "past_due");
 
   const mrr = active.reduce((sum, p) => {
     return sum + (p.plan === "annual" ? ANNUAL_PRICE_PER_MONTH : MONTHLY_PRICE);
@@ -40,7 +34,7 @@ export default async function AdminPage() {
         <MetricCard
           title="Assinantes ativos"
           value={active.length}
-          subtitle={`${all.length} total de usuários`}
+          subtitle={`${profiles.length} total de usuários`}
           accent="blue"
         />
         <MetricCard

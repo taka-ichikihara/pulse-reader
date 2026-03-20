@@ -1,14 +1,25 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Download, Globe, Settings, Upload } from "lucide-react";
+import Image from "next/image";
+import { Download, Globe, Settings, Upload, User } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 import type { Lang } from "@/lib/i18n";
 import { cn, basePath } from "@/lib/utils";
+import { useSession } from "@/lib/auth-client";
 
 export default function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
+  const { data: session } = useSession();
+  const sessionUser = session?.user ?? null;
+  const profile = sessionUser
+    ? {
+        name: sessionUser.name ?? "",
+        email: sessionUser.email ?? "",
+        avatar: (sessionUser as { image?: string }).image ?? "",
+      }
+    : null;
   const [importResult, setImportResult] = useState<{
     imported: number;
     duplicates: number;
@@ -58,6 +69,32 @@ export default function SettingsPage() {
       </div>
 
       <div className="space-y-6 max-w-lg">
+        {/* Perfil */}
+        {profile && (
+          <section className="bg-card border border-border rounded-xl p-5 flex items-center gap-4">
+            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0 overflow-hidden">
+              {profile.avatar ? (
+                <Image
+                  src={profile.avatar}
+                  alt={profile.name || profile.email}
+                  width={48}
+                  height={48}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className="w-6 h-6 text-primary" />
+              )}
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Bem-vindo de volta</p>
+              {profile.name && (
+                <p className="font-semibold text-base leading-tight">{profile.name}</p>
+              )}
+              <p className="text-sm text-muted-foreground">{profile.email}</p>
+            </div>
+          </section>
+        )}
+
         {/* Language */}
         <section className="bg-card border border-border rounded-xl p-5">
           <div className="flex items-center gap-2 mb-1">

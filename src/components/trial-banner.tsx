@@ -1,21 +1,14 @@
-"use client";
-
 import Link from "next/link";
 import { Clock } from "lucide-react";
 
 interface TrialBannerProps {
-  trialEndsAt: string;
+  daysLeft: number;
 }
 
-export function TrialBanner({ trialEndsAt }: TrialBannerProps) {
-  const endsAt = new Date(trialEndsAt);
-  const now = new Date();
-  const diffMs = endsAt.getTime() - now.getTime();
-  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+export function TrialBanner({ daysLeft }: TrialBannerProps) {
+  if (daysLeft <= 0) return null;
 
-  if (diffDays <= 0) return null;
-
-  const label = diffDays === 1 ? "1 dia restante" : `${diffDays} dias restantes`;
+  const label = daysLeft === 1 ? "1 dia restante" : `${daysLeft} dias restantes`;
 
   return (
     <div className="w-full bg-yellow-500/10 border-b border-yellow-500/20 px-4 py-2 flex items-center justify-between text-sm">

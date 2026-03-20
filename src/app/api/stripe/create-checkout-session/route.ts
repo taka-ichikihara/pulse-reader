@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getServerUser } from "@/lib/auth-server";
+import { db } from "@/lib/db";
 import { stripe, PLANS, type PlanKey } from "@/lib/stripe/client";
 import Stripe from "stripe";
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const user = await getServerUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json();
   const plan = body.plan as PlanKey;
@@ -18,11 +15,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("stripe_customer_id")
-    .eq("id", user.id)
-    .single();
+  const rows = await db`SELECT stripe_customer_id FROM profiles WHERE id = ${user.id}::uuid LIMIT 1`;
+  const profile = rows[0] ?? null;
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL!;
 
@@ -41,7 +35,7 @@ export async function POST(request: NextRequest) {
 
   const sessionParams: Stripe.Checkout.SessionCreateParams =
     profile?.stripe_customer_id
-      ? { ...baseParams, customer: profile.stripe_customer_id }
+      ? { ...baseParams, customer: profile.stripe_customer_id as string }
       : { ...baseParams, customer_email: user.email };
 
   const session = await stripe.checkout.sessions.create(sessionParams);

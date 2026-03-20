@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe/client";
-import { createServiceClientDirect } from "@/lib/supabase/server";
+import { db } from "@/lib/db";
 import Stripe from "stripe";
 
 export async function POST(request: NextRequest) {
@@ -23,8 +23,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  const supabase = createServiceClientDirect();
-
   try {
     switch (event.type) {
       case "checkout.session.completed": {
@@ -33,11 +31,13 @@ export async function POST(request: NextRequest) {
         const plan = session.metadata?.plan;
         if (!userId) break;
 
-        await supabase.from("profiles").update({
-          stripe_customer_id: session.customer as string,
-          subscription_status: "active",
-          plan: plan ?? "monthly",
-        }).eq("id", userId);
+        await db`
+          UPDATE profiles SET
+            stripe_customer_id = ${session.customer as string},
+            subscription_status = 'active',
+            plan = ${plan ?? "monthly"}
+          WHERE id = ${userId}::uuid
+        `;
         break;
       }
 
@@ -50,28 +50,31 @@ export async function POST(request: NextRequest) {
           const sub = await stripe.subscriptions.retrieve(subscriptionId);
           const endsAt = new Date((sub as unknown as { current_period_end: number }).current_period_end * 1000).toISOString();
 
-          await supabase.from("profiles").update({
-            subscription_status: "active",
-            subscription_ends_at: endsAt,
-          }).eq("stripe_customer_id", customerId);
+          await db`
+            UPDATE profiles SET
+              subscription_status = 'active',
+              subscription_ends_at = ${endsAt}
+            WHERE stripe_customer_id = ${customerId}
+          `;
         }
         break;
       }
 
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
-        await supabase.from("profiles").update({
-          subscription_status: "past_due",
-        }).eq("stripe_customer_id", invoice.customer as string);
+        await db`
+          UPDATE profiles SET subscription_status = 'past_due'
+          WHERE stripe_customer_id = ${invoice.customer as string}
+        `;
         break;
       }
 
       case "customer.subscription.deleted": {
         const sub = event.data.object as Stripe.Subscription;
-        await supabase.from("profiles").update({
-          subscription_status: "canceled",
-          plan: "free",
-        }).eq("stripe_customer_id", sub.customer as string);
+        await db`
+          UPDATE profiles SET subscription_status = 'canceled', plan = 'free'
+          WHERE stripe_customer_id = ${sub.customer as string}
+        `;
         break;
       }
 
@@ -85,19 +88,21 @@ export async function POST(request: NextRequest) {
           : rawSub.status === "canceled" ? "canceled"
           : "paused";
 
-        await supabase.from("profiles").update({
-          subscription_status: status,
-          subscription_ends_at: new Date(rawSub.current_period_end * 1000).toISOString(),
-        }).eq("stripe_customer_id", rawSub.customer);
+        await db`
+          UPDATE profiles SET
+            subscription_status = ${status},
+            subscription_ends_at = ${new Date(rawSub.current_period_end * 1000).toISOString()}
+          WHERE stripe_customer_id = ${rawSub.customer}
+        `;
         break;
       }
     }
 
-    await supabase.from("subscription_events").insert({
-      stripe_event_id: event.id,
-      event_type: event.type,
-      payload: event.data.object as unknown as Record<string, unknown>,
-    });
+    await db`
+      INSERT INTO subscription_events (stripe_event_id, event_type, payload)
+      VALUES (${event.id}, ${event.type}, ${db.json(JSON.parse(JSON.stringify(event.data.object)))})
+      ON CONFLICT (stripe_event_id) DO NOTHING
+    `;
 
   } catch (err) {
     console.error(`Webhook handler error for ${event.type}:`, err);

@@ -12,16 +12,20 @@ const features = [
   "Suporte por email",
 ];
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 function PricingContent() {
   const [loading, setLoading] = useState<"monthly" | "annual" | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const searchParams = useSearchParams();
   const canceled = searchParams.get("canceled");
   const expired = searchParams.get("expired");
 
   async function handleCheckout(plan: "monthly" | "annual") {
     setLoading(plan);
+    setError(null);
     try {
-      const res = await fetch("/api/stripe/create-checkout-session", {
+      const res = await fetch(`${BASE_PATH}/api/stripe/create-checkout-session`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan }),
@@ -29,8 +33,12 @@ function PricingContent() {
       const data = await res.json();
       if (data.url) {
         window.location.href = data.url;
+      } else {
+        setError(data.error ?? "Erro ao iniciar checkout. Tente novamente.");
+        setLoading(null);
       }
     } catch {
+      setError("Erro de conexão. Tente novamente.");
       setLoading(null);
     }
   }
@@ -50,6 +58,11 @@ function PricingContent() {
           </div>
         )}
         <p className="text-gray-400 text-lg">Comece grátis por 7 dias. Cancele quando quiser.</p>
+        {error && (
+          <div className="mt-4 px-4 py-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">
+            {error}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl">

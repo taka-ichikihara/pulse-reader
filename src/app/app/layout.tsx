@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getServerUser } from "@/lib/auth-server";
+import { db } from "@/lib/db";
 import { Sidebar } from "@/components/sidebar";
 import { MobileSidebarToggle } from "@/components/mobile-sidebar";
 import { LanguageProvider } from "@/contexts/language-context";
@@ -10,29 +11,30 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getServerUser();
+  if (!user) redirect("/login");
 
-  if (!user) {
-    redirect("/login");
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("subscription_status, trial_ends_at, is_admin")
-    .eq("id", user.id)
-    .single();
-
-  const showTrialBanner =
-    profile?.subscription_status === "trialing" && !!profile?.trial_ends_at;
+  const rows = await db`
+    SELECT subscription_status, trial_ends_at, is_admin
+    FROM profiles WHERE id = ${user.id}::uuid LIMIT 1
+  `;
+  const profile = rows[0] ?? null;
 
   const isAdmin = profile?.is_admin === true;
+
+  const trialDaysLeft =
+    profile?.subscription_status === "trialing" && profile?.trial_ends_at
+      ? Math.ceil(
+          (new Date(profile.trial_ends_at as string).getTime() - Date.now()) /
+            (1000 * 60 * 60 * 24)
+        )
+      : 0;
 
   return (
     <LanguageProvider>
       <div className="flex flex-col h-screen overflow-hidden bg-background">
-        {showTrialBanner && (
-          <TrialBanner trialEndsAt={profile.trial_ends_at!} />
+        {trialDaysLeft > 0 && (
+          <TrialBanner daysLeft={trialDaysLeft} />
         )}
         <div className="flex flex-1 overflow-hidden">
           {/* Desktop sidebar */}

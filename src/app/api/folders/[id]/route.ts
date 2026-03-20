@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getServerUser } from "@/lib/auth-server";
+import { db } from "@/lib/db";
 import { z } from "zod";
 
 const UpdateFolderSchema = z.object({
@@ -8,25 +9,16 @@ const UpdateFolderSchema = z.object({
   source_ids: z.array(z.string().uuid()).optional(),
 });
 
-/** PATCH /api/folders/:id — update name and/or sources */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data: { user }, error: authErr } = await supabase.auth.getUser();
-  if (authErr || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const user = await getServerUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  // Verify ownership
-  const { data: folder } = await supabase
-    .from("folders")
-    .select("id")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (!folder) return NextResponse.json({ error: "Folder not found" }, { status: 404 });
+  const owned = await db`SELECT id FROM folders WHERE id = ${id}::uuid AND user_id = ${user.id}::uuid LIMIT 1`;
+  if (!owned.length) return NextResponse.json({ error: "Folder not found" }, { status: 404 });
 
   const body = await request.json().catch(() => null);
   const parsed = UpdateFolderSchema.safeParse(body);
@@ -36,32 +28,17 @@ export async function PATCH(
 
   const { name, color, source_ids } = parsed.data;
 
-  if (name !== undefined || color !== undefined) {
-    const updates: Record<string, unknown> = {};
-    if (name !== undefined) updates.name = name;
-    if (color !== undefined) updates.color = color;
-    const { error } = await supabase.from("folders").update(updates).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  if (name !== undefined) await db`UPDATE folders SET name = ${name} WHERE id = ${id}::uuid`;
+  if (color !== undefined) await db`UPDATE folders SET color = ${color} WHERE id = ${id}::uuid`;
 
   if (source_ids !== undefined) {
-    // Replace folder_sources: delete all then insert new
-    await supabase.from("folder_sources").delete().eq("folder_id", id);
-
+    await db`DELETE FROM folder_sources WHERE folder_id = ${id}::uuid`;
     if (source_ids.length > 0) {
-      // Only include sources owned by user
-      const { data: ownedSources } = await supabase
-        .from("sources")
-        .select("id")
-        .in("id", source_ids)
-        .eq("user_id", user.id);
-
-      const validIds = (ownedSources ?? []).map((s: { id: string }) => s.id);
-
-      if (validIds.length > 0) {
-        await supabase.from("folder_sources").insert(
-          validIds.map((sid: string) => ({ folder_id: id, source_id: sid }))
-        );
+      const valid = await db`
+        SELECT id FROM sources WHERE id = ANY(${source_ids}::uuid[]) AND user_id = ${user.id}::uuid
+      `;
+      if (valid.length > 0) {
+        await db`INSERT INTO folder_sources ${db(valid.map((s) => ({ folder_id: id, source_id: s.id as string })))}`;
       }
     }
   }
@@ -69,22 +46,14 @@ export async function PATCH(
   return NextResponse.json({ data: { id, updated: true } });
 }
 
-/** DELETE /api/folders/:id */
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data: { user }, error: authErr } = await supabase.auth.getUser();
-  if (authErr || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const user = await getServerUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { error } = await supabase
-    .from("folders")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", user.id);
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  await db`DELETE FROM folders WHERE id = ${id}::uuid AND user_id = ${user.id}::uuid`;
   return NextResponse.json({ data: { deleted: true } });
 }
