@@ -1,11 +1,16 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
+import { Pool } from "pg";
 import postgres from "postgres";
 
+// pg.Pool for better-auth (Kysely-compatible)
+const pool = new Pool({ connectionString: process.env.DATABASE_URL! });
+
+// postgres.js for callbacks (profile insertion)
 const sql = postgres(process.env.DATABASE_URL!);
 
 export const auth = betterAuth({
-  database: sql as never,
+  database: pool,
   user: {
     additionalFields: {
       name: { type: "string", required: false },
