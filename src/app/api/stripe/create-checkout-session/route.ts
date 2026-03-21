@@ -19,12 +19,13 @@ export async function POST(request: NextRequest) {
   const profile = rows[0] ?? null;
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL!;
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
   const baseParams: Stripe.Checkout.SessionCreateParams = {
     mode: "subscription",
     line_items: [{ price: PLANS[plan].priceId, quantity: 1 }],
-    success_url: `${appUrl}/app/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${appUrl}/pricing?canceled=true`,
+    success_url: `${appUrl}${basePath}/app/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${appUrl}${basePath}/pricing?canceled=true`,
     subscription_data: {
       trial_period_days: 7,
       metadata: { user_id: user.id, plan },
