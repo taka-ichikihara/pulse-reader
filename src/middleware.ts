@@ -12,7 +12,8 @@ const PUBLIC_PATHS = [
   "/auth/confirm",
 ];
 
-// Cookie name used by better-auth (default: "better-auth.session_token")
+// Cookie name used by better-auth — uses __Secure- prefix on HTTPS
+const SESSION_COOKIE_SECURE = "__Secure-better-auth.session_token";
 const SESSION_COOKIE = "better-auth.session_token";
 
 export function middleware(request: NextRequest) {
@@ -22,7 +23,9 @@ export function middleware(request: NextRequest) {
     pathname === "/" ||
     PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
-  const hasSession = !!request.cookies.get(SESSION_COOKIE)?.value;
+  const hasSession =
+    !!request.cookies.get(SESSION_COOKIE_SECURE)?.value ||
+    !!request.cookies.get(SESSION_COOKIE)?.value;
 
   // Redirect unauthenticated users to /login
   if (!hasSession && !isPublic && (pathname.startsWith("/app") || pathname.startsWith("/admin"))) {
