@@ -16,7 +16,7 @@ export async function POST(
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const owned = await db`
-      SELECT id FROM sources WHERE id = ${id}::uuid AND user_id = ${user.id}::uuid LIMIT 1
+      SELECT id FROM sources WHERE id = ${id}::uuid AND user_id = ${user.id} LIMIT 1
     `;
     if (!owned.length) return NextResponse.json({ error: "Source not found" }, { status: 404 });
   }

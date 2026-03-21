@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
   }
 
-  const rows = await db`SELECT stripe_customer_id FROM profiles WHERE id = ${user.id}::uuid LIMIT 1`;
+  const rows = await db`SELECT stripe_customer_id FROM profiles WHERE id = ${user.id} LIMIT 1`;
   const profile = rows[0] ?? null;
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL!;

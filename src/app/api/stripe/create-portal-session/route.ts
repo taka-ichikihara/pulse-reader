@@ -7,7 +7,7 @@ export async function POST() {
   const user = await getServerUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const rows = await db`SELECT stripe_customer_id FROM profiles WHERE id = ${user.id}::uuid LIMIT 1`;
+  const rows = await db`SELECT stripe_customer_id FROM profiles WHERE id = ${user.id} LIMIT 1`;
   const profile = rows[0] ?? null;
 
   if (!profile?.stripe_customer_id) {

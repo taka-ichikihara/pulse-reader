@@ -14,7 +14,7 @@ export async function GET() {
     FROM sources s
     LEFT JOIN folder_sources fs ON fs.source_id = s.id
     LEFT JOIN folders f ON f.id = fs.folder_id
-    WHERE s.user_id = ${user.id}::uuid
+    WHERE s.user_id = ${user.id}
     GROUP BY s.id ORDER BY s.title ASC
   `;
 

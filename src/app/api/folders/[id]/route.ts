@@ -17,7 +17,7 @@ export async function PATCH(
   const user = await getServerUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const owned = await db`SELECT id FROM folders WHERE id = ${id}::uuid AND user_id = ${user.id}::uuid LIMIT 1`;
+  const owned = await db`SELECT id FROM folders WHERE id = ${id}::uuid AND user_id = ${user.id} LIMIT 1`;
   if (!owned.length) return NextResponse.json({ error: "Folder not found" }, { status: 404 });
 
   const body = await request.json().catch(() => null);
@@ -35,7 +35,7 @@ export async function PATCH(
     await db`DELETE FROM folder_sources WHERE folder_id = ${id}::uuid`;
     if (source_ids.length > 0) {
       const valid = await db`
-        SELECT id FROM sources WHERE id = ANY(${source_ids}::uuid[]) AND user_id = ${user.id}::uuid
+        SELECT id FROM sources WHERE id = ANY(${source_ids}::uuid[]) AND user_id = ${user.id}
       `;
       if (valid.length > 0) {
         await db`INSERT INTO folder_sources ${db(valid.map((s) => ({ folder_id: id, source_id: s.id as string })))}`;
@@ -54,6 +54,6 @@ export async function DELETE(
   const user = await getServerUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  await db`DELETE FROM folders WHERE id = ${id}::uuid AND user_id = ${user.id}::uuid`;
+  await db`DELETE FROM folders WHERE id = ${id}::uuid AND user_id = ${user.id}`;
   return NextResponse.json({ data: { deleted: true } });
 }

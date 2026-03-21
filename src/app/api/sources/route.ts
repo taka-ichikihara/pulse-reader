@@ -20,7 +20,7 @@ export async function GET() {
     FROM sources s
     LEFT JOIN folder_sources fs ON fs.source_id = s.id
     LEFT JOIN folders f ON f.id = fs.folder_id
-    WHERE s.user_id = ${user.id}::uuid
+    WHERE s.user_id = ${user.id}
     GROUP BY s.id ORDER BY s.created_at ASC
   `;
 
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
   } catch { /* try direct */ }
 
   const existing = await db`
-    SELECT id FROM sources WHERE user_id = ${user.id}::uuid AND feed_url = ${feed_url} LIMIT 1
+    SELECT id FROM sources WHERE user_id = ${user.id} AND feed_url = ${feed_url} LIMIT 1
   `;
   if (existing.length) {
     return NextResponse.json({ error: "Feed already added", source_id: existing[0].id }, { status: 409 });
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
 
   const inserted = await db`
     INSERT INTO sources (user_id, feed_url, title, site_url, status)
-    VALUES (${user.id}::uuid, ${feed_url}, ${feedTitle}, ${siteUrl}, 'pending')
+    VALUES (${user.id}, ${feed_url}, ${feedTitle}, ${siteUrl}, 'pending')
     RETURNING *
   `;
   const source = inserted[0];
@@ -101,6 +101,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "ids must be a non-empty array" }, { status: 400 });
   }
 
-  await db`DELETE FROM sources WHERE id = ANY(${ids}::uuid[]) AND user_id = ${user.id}::uuid`;
+  await db`DELETE FROM sources WHERE id = ANY(${ids}::uuid[]) AND user_id = ${user.id}`;
   return NextResponse.json({ data: { deleted: ids.length } });
 }

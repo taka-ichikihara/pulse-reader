@@ -27,18 +27,18 @@ export async function GET(request: NextRequest) {
 
   if (source_id) {
     const rows = await db`
-      SELECT id FROM sources WHERE id = ${source_id}::uuid AND user_id = ${userId}::uuid LIMIT 1
+      SELECT id FROM sources WHERE id = ${source_id}::uuid AND user_id = ${userId} LIMIT 1
     `;
     sourceIds = rows.map((r) => r.id as string);
   } else if (folder_id) {
     const rows = await db`
       SELECT fs.source_id FROM folder_sources fs
       INNER JOIN folders f ON f.id = fs.folder_id
-      WHERE f.user_id = ${userId}::uuid AND fs.folder_id = ${folder_id}::uuid
+      WHERE f.user_id = ${userId} AND fs.folder_id = ${folder_id}::uuid
     `;
     sourceIds = rows.map((r) => r.source_id as string);
   } else {
-    const rows = await db`SELECT id FROM sources WHERE user_id = ${userId}::uuid`;
+    const rows = await db`SELECT id FROM sources WHERE user_id = ${userId}`;
     sourceIds = rows.map((r) => r.id as string);
   }
 
@@ -57,9 +57,9 @@ export async function GET(request: NextRequest) {
       COALESCE(uas.is_read, false)  AS is_read,
       COALESCE(uas.is_saved, false) AS is_saved
     FROM articles a
-    INNER JOIN sources s ON s.id = a.source_id AND s.user_id = ${userId}::uuid
+    INNER JOIN sources s ON s.id = a.source_id AND s.user_id = ${userId}
     LEFT JOIN user_article_state uas
-      ON uas.article_id = a.id AND uas.user_id = ${userId}::uuid
+      ON uas.article_id = a.id AND uas.user_id = ${userId}
     WHERE a.source_id = ANY(${sourceIds}::uuid[])
       ${since ? db`AND a.published_at >= ${since}::timestamptz` : db``}
       ${cursor ? db`AND a.published_at < ${cursor}::timestamptz` : db``}
@@ -80,9 +80,9 @@ export async function GET(request: NextRequest) {
         COALESCE(uas.is_read, false)  AS is_read,
         COALESCE(uas.is_saved, false) AS is_saved
       FROM articles a
-      INNER JOIN sources s ON s.id = a.source_id AND s.user_id = ${userId}::uuid
+      INNER JOIN sources s ON s.id = a.source_id AND s.user_id = ${userId}
       LEFT JOIN user_article_state uas
-        ON uas.article_id = a.id AND uas.user_id = ${userId}::uuid
+        ON uas.article_id = a.id AND uas.user_id = ${userId}
       WHERE a.source_id = ANY(${sourceIds}::uuid[])
       ORDER BY a.published_at DESC NULLS LAST
       LIMIT 10

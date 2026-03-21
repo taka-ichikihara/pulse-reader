@@ -20,7 +20,7 @@ export async function GET() {
     FROM folders f
     LEFT JOIN folder_sources fs ON fs.folder_id = f.id
     LEFT JOIN sources s ON s.id = fs.source_id
-    WHERE f.user_id = ${user.id}::uuid
+    WHERE f.user_id = ${user.id}
     GROUP BY f.id ORDER BY f.name ASC
   `;
 
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
   }
 
   const rows = await db`
-    INSERT INTO folders (user_id, name) VALUES (${user.id}::uuid, ${parsed.data.name}) RETURNING *
+    INSERT INTO folders (user_id, name) VALUES (${user.id}, ${parsed.data.name}) RETURNING *
   `;
   return NextResponse.json({ data: rows[0] }, { status: 201 });
 }

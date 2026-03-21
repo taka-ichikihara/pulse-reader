@@ -10,7 +10,7 @@ export default async function AdminLayout({
   const user = await getServerUser();
   if (!user) redirect("/login?redirectTo=/admin");
 
-  const rows = await db`SELECT is_admin FROM profiles WHERE id = ${user.id}::uuid LIMIT 1`;
+  const rows = await db`SELECT is_admin FROM profiles WHERE id = ${user.id} LIMIT 1`;
   if (!rows[0]?.is_admin) redirect("/app/today");
 
   return (

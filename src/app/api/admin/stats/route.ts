@@ -9,7 +9,7 @@ export async function GET() {
   const user = await getServerUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const adminCheck = await db`SELECT is_admin FROM profiles WHERE id = ${user.id}::uuid LIMIT 1`;
+  const adminCheck = await db`SELECT is_admin FROM profiles WHERE id = ${user.id} LIMIT 1`;
   if (!adminCheck[0]?.is_admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const profiles = await db`SELECT subscription_status, plan FROM profiles WHERE is_admin = false`;

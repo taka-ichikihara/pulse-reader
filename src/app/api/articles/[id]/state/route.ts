@@ -31,7 +31,7 @@ export async function PATCH(
 
   const rows = await db`
     INSERT INTO user_article_state (user_id, article_id, is_read, is_saved, read_at, saved_at)
-    VALUES (${user.id}::uuid, ${id}::uuid, ${is_read ?? false}, ${is_saved ?? false},
+    VALUES (${user.id}, ${id}::uuid, ${is_read ?? false}, ${is_saved ?? false},
             ${is_read ? now : null}, ${is_saved ? now : null})
     ON CONFLICT (user_id, article_id) DO UPDATE SET
       is_read  = CASE WHEN ${is_read  !== undefined} THEN ${is_read  ?? false} ELSE user_article_state.is_read  END,

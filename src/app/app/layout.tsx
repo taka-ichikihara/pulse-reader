@@ -16,7 +16,7 @@ export default async function AppLayout({
 
   const rows = await db`
     SELECT subscription_status, trial_ends_at, is_admin
-    FROM profiles WHERE id = ${user.id}::uuid LIMIT 1
+    FROM profiles WHERE id = ${user.id} LIMIT 1
   `;
   const profile = rows[0] ?? null;
 

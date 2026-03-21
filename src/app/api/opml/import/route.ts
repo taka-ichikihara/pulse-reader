@@ -42,13 +42,13 @@ export async function POST(request: NextRequest) {
   for (const outline of outlines) {
     if (outline.folder && !folderCache[outline.folder]) {
       const existing = await db`
-        SELECT id FROM folders WHERE user_id = ${user.id}::uuid AND name = ${outline.folder} LIMIT 1
+        SELECT id FROM folders WHERE user_id = ${user.id} AND name = ${outline.folder} LIMIT 1
       `;
       if (existing.length) {
         folderCache[outline.folder] = existing[0].id as string;
       } else {
         const created = await db`
-          INSERT INTO folders (user_id, name) VALUES (${user.id}::uuid, ${outline.folder}) RETURNING id
+          INSERT INTO folders (user_id, name) VALUES (${user.id}, ${outline.folder}) RETURNING id
         `;
         if (created.length) folderCache[outline.folder] = created[0].id as string;
       }
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     const { xmlUrl: feed_url, title, htmlUrl, folder } = outline;
 
     const dup = await db`
-      SELECT id FROM sources WHERE user_id = ${user.id}::uuid AND feed_url = ${feed_url} LIMIT 1
+      SELECT id FROM sources WHERE user_id = ${user.id} AND feed_url = ${feed_url} LIMIT 1
     `;
     if (dup.length) { results.push({ feed_url, status: "duplicate", source_id: dup[0].id as string }); continue; }
 
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
     try {
       const ins = await db`
         INSERT INTO sources (user_id, feed_url, title, site_url, status)
-        VALUES (${user.id}::uuid, ${feed_url}, ${feedTitle}, ${siteUrl}, 'pending')
+        VALUES (${user.id}, ${feed_url}, ${feedTitle}, ${siteUrl}, 'pending')
         RETURNING id
       `;
       const sourceId = ins[0].id as string;

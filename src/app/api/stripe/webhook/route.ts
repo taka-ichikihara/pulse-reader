@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
             stripe_customer_id = ${session.customer as string},
             subscription_status = 'active',
             plan = ${plan ?? "monthly"}
-          WHERE id = ${userId}::uuid
+          WHERE id = ${userId}
         `;
         break;
       }
