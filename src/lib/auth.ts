@@ -11,6 +11,10 @@ const sql = postgres(process.env.DATABASE_URL!);
 
 export const auth = betterAuth({
   database: pool,
+  advanced: {
+    // Use proper UUIDs so profiles.id (uuid type) can store them
+    generateId: () => crypto.randomUUID(),
+  },
   user: {
     additionalFields: {
       name: { type: "string", required: false },
@@ -48,6 +52,7 @@ export const auth = betterAuth({
             NOW() + INTERVAL '7 days'
           )
           ON CONFLICT (id) DO NOTHING
+
         `;
       },
     },
