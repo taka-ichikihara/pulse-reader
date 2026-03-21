@@ -13,6 +13,10 @@ ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_BASE_PATH
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 ENV NEXT_PUBLIC_BASE_PATH=$NEXT_PUBLIC_BASE_PATH
+# Build-time stubs for server modules that validate env at import time
+ENV BETTER_AUTH_SECRET=build-time-placeholder
+ENV STRIPE_SECRET_KEY=build-time-placeholder
+ENV DATABASE_URL=postgresql://build:placeholder@localhost/build
 RUN npm run build && mkdir -p /app/public
 
 FROM node:20-alpine AS runner

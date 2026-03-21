@@ -11,10 +11,6 @@ const sql = postgres(process.env.DATABASE_URL!);
 
 export const auth = betterAuth({
   database: pool,
-  advanced: {
-    // Use proper UUIDs so profiles.id (uuid type) can store them
-    generateId: () => crypto.randomUUID(),
-  },
   user: {
     additionalFields: {
       name: { type: "string", required: false },
@@ -39,21 +35,22 @@ export const auth = betterAuth({
     "http://localhost:3000",
   ],
   plugins: [nextCookies()],
-  callbacks: {
+  databaseHooks: {
     user: {
-      created: async ({ user }: { user: { id: string; email: string; name?: string | null } }) => {
-        // Criar profile automaticamente ao registrar
-        await sql`
-          INSERT INTO profiles (id, email, name, trial_ends_at)
-          VALUES (
-            ${user.id}::uuid,
-            ${user.email},
-            ${user.name ?? null},
-            NOW() + INTERVAL '7 days'
-          )
-          ON CONFLICT (id) DO NOTHING
-
-        `;
+      create: {
+        after: async (user: { id: string; email: string; name?: string | null }) => {
+          // Criar profile automaticamente ao registrar
+          await sql`
+            INSERT INTO profiles (id, email, name, trial_ends_at)
+            VALUES (
+              ${user.id},
+              ${user.email},
+              ${user.name ?? null},
+              NOW() + INTERVAL '7 days'
+            )
+            ON CONFLICT (id) DO NOTHING
+          `;
+        },
       },
     },
   },
