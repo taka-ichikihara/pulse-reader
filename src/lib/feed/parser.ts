@@ -99,11 +99,12 @@ export async function discoverFeedUrl(url: string): Promise<string | null> {
     });
     const html = await res.text();
 
-    // Encontra todas as tags <link> com type RSS/Atom e extrai o href corretamente
-    const linkTags = html.match(/<link[^>]+type=["']application\/(rss|atom)\+xml["'][^>]*>/gi);
+    // Encontra todas as tags <link> com type RSS/Atom (suporta atributos com ou sem aspas)
+    const linkTags = html.match(/<link[^>]+type=["']?application\/(rss|atom)\+xml["']?[^>]*>/gi);
     if (linkTags) {
       for (const tag of linkTags) {
-        const hrefMatch = tag.match(/href=["']([^"']+)["']/i);
+        // href com aspas ou sem aspas
+        const hrefMatch = tag.match(/href=["']([^"'\s>]+)["']/i) ?? tag.match(/href=([^\s>]+)/i);
         if (hrefMatch?.[1]) {
           return new URL(hrefMatch[1], url).toString();
         }
@@ -111,7 +112,10 @@ export async function discoverFeedUrl(url: string): Promise<string | null> {
     }
 
     // Fallback: tenta caminhos de feed comuns
-    const commonPaths = ["/feed", "/feed/", "/rss", "/rss.xml", "/atom.xml", "/feed.xml", "/?feed=rss2"];
+    const commonPaths = [
+      "/feed", "/feed/", "/rss", "/rss.xml", "/atom.xml", "/feed.xml",
+      "/index.xml", "/rss/", "/feeds/posts/default", "/?feed=rss2",
+    ];
     for (const path of commonPaths) {
       try {
         const candidateUrl = new URL(path, url).toString();
@@ -146,14 +150,39 @@ function sanitizeHtml(html: string): string {
     .replace(/javascript:/gi, "");
 }
 
+/** Tenta corrigir XML malformado antes de parsear */
+function sanitizeXml(xml: string): string {
+  // Fix unquoted attribute values: attr=value → attr="value"
+  return xml.replace(/=([^\s"'>/][^\s>]*)/g, '="$1"');
+}
+
 export async function parseFeed(feedUrl: string): Promise<ParsedFeed> {
   let feed: Awaited<ReturnType<typeof parser.parseURL>>;
 
   try {
     feed = await parser.parseURL(feedUrl);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw new Error(`Failed to fetch/parse feed at ${feedUrl}: ${message}`);
+  } catch {
+    // Fallback: fetch raw + sanitize XML then parse as string
+    let raw: string;
+    try {
+      const res = await fetch(feedUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; Feedfetcher-Google/1.0; +https://google.com/feedfetcher.html)",
+          Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+        },
+        signal: AbortSignal.timeout(15_000),
+      });
+      raw = await res.text();
+    } catch (fetchErr) {
+      const message = fetchErr instanceof Error ? fetchErr.message : String(fetchErr);
+      throw new Error(`Failed to fetch/parse feed at ${feedUrl}: ${message}`);
+    }
+    try {
+      feed = await parser.parseString(sanitizeXml(raw));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      throw new Error(`Failed to fetch/parse feed at ${feedUrl}: ${message}`);
+    }
   }
 
   const items: ParsedFeedItem[] = (feed.items ?? []).map((item) => {
