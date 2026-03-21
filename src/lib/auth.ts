@@ -24,6 +24,9 @@ export const auth = betterAuth({
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      // Next.js basePath (/pulse-reader) is stripped before the handler,
+      // so we must specify the full browser-visible callback URL explicitly.
+      redirectURI: `${process.env.BETTER_AUTH_URL ?? "https://app.taketakeia.com.br"}/pulse-reader/api/auth/callback/google`,
     },
   },
   basePath: "/api/auth",
