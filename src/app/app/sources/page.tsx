@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Plus, RefreshCw, Rss, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Plus, RefreshCw, Rss, Trash2 } from "lucide-react";
 import { useSources, useAddSource, useRefreshSource, useDeleteSource } from "@/hooks/use-sources";
 import { formatRelativeDate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,8 @@ export default function SourcesPage() {
   const [feedUrl, setFeedUrl] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -83,9 +85,14 @@ export default function SourcesPage() {
         <div className="text-center py-12 text-muted-foreground text-sm">
           {t("sources_empty")}
         </div>
-      ) : (
+      ) : (() => {
+        const totalPages = Math.ceil(sources.length / PAGE_SIZE);
+        const page = Math.min(currentPage, totalPages);
+        const paginated = sources.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+        return (
+        <>
         <div className="space-y-2">
-          {sources.map((source) => (
+          {paginated.map((source) => (
             <div
               key={source.id}
               className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card"
@@ -139,7 +146,31 @@ export default function SourcesPage() {
             </div>
           ))}
         </div>
-      )}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground">
+            <span>{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, sources.length)} of {sources.length}</span>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="p-1.5 rounded hover:bg-muted disabled:opacity-40"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="px-2">{page} / {totalPages}</span>
+              <button
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="p-1.5 rounded hover:bg-muted disabled:opacity-40"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+        </>
+        );
+      })()}
     </div>
   );
 }

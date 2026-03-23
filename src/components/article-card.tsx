@@ -55,6 +55,7 @@ export function ArticleCard({ article }: ArticleCardProps) {
             alt={article.title}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             loading="lazy"
+            referrerPolicy="no-referrer"
             onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }}
           />
 

@@ -9,7 +9,7 @@ const features = [
   "Leitura organizada por pastas",
   "Artigos salvos",
   "Leitor sem distrações",
-  "Suporte por email",
+  "Suporte por WhatsApp",
 ];
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";

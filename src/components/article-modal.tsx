@@ -134,6 +134,7 @@ export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
                   src={article.image_url}
                   alt={article.title}
                   className="w-full object-cover"
+                  referrerPolicy="no-referrer"
                   onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
                 />
               </div>

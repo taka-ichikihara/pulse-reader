@@ -85,7 +85,8 @@ export async function POST(request: NextRequest) {
     `.catch(() => {});
   }
 
-  fetch(`${process.env.NEXT_PUBLIC_APP_URL}/api/sources/${source.id}/refresh`, {
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  fetch(`http://localhost:3000${basePath}/api/sources/${source.id}/refresh`, {
     method: "POST", headers: { "x-internal": "1" },
   }).catch(() => {});
 
