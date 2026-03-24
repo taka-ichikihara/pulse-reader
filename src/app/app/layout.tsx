@@ -36,8 +36,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <LanguageProvider>
       <div className="flex flex-col h-screen overflow-hidden bg-[#0a0a12]">
-        {trialDaysLeft > 0 && <TrialBanner daysLeft={trialDaysLeft} />}
-
         {/* Fixed Top Header */}
         <header className="fixed top-0 w-full flex justify-between items-center px-6 h-16 bg-[#0a0a12]/90 backdrop-blur-md border-b border-[#ff2d78]/30 z-50 shadow-[0_0_15px_rgba(255,45,120,0.1)]">
           <div className="flex items-center gap-3">
@@ -65,6 +63,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <main className="flex-1 overflow-y-auto relative">
             {/* Scanline overlay */}
             <div className="fixed inset-0 pointer-events-none z-[-1]" style={{background: 'linear-gradient(to bottom, transparent 50%, rgba(255, 45, 120, 0.02) 50%)', backgroundSize: '100% 4px'}} />
+            {trialDaysLeft > 0 && <TrialBanner daysLeft={trialDaysLeft} />}
             <div className="mx-auto max-w-7xl px-6 py-6">
               {children}
             </div>
