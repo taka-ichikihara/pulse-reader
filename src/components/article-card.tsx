@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Bookmark, BookmarkCheck, CheckCircle2, Circle, Clock } from "lucide-react";
-import { cn, formatRelativeDate, stripHtml } from "@/lib/utils";
+import { cn, formatRelativeDate } from "@/lib/utils";
 import type { ArticleWithState } from "@/types";
 import { useMarkRead, useToggleSaved } from "@/hooks/use-articles";
 import { ArticleModal } from "./article-modal";
