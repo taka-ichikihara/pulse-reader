@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import { Bell, Rss, X } from "lucide-react";
 import { useSources } from "@/hooks/use-sources";
 import { formatRelativeDate, cn } from "@/lib/utils";
@@ -125,12 +126,12 @@ export function NotificationBell() {
 
           {/* Footer */}
           {recent.length > 0 && (
-            <a
+            <Link
               href="/app/sources"
               className="block px-4 py-2.5 text-center text-[10px] font-label uppercase tracking-widest text-[#00ffcc] hover:bg-[#00ffcc]/5 border-t border-[#302840] transition-colors"
             >
               Ver todas as fontes
-            </a>
+            </Link>
           )}
         </div>
       )}

@@ -176,7 +176,7 @@ export function Sidebar({ onClose, isAdmin }: SidebarProps) {
 
         {isAdmin && (
           <a
-            href="/admin"
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/admin`}
             className={cn(
               "flex items-center gap-3 px-3 py-2.5 rounded-md transition-all",
               "font-[family-name:var(--font-space-grotesk)] text-[10px] uppercase tracking-widest",

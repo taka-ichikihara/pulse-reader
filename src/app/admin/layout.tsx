@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getServerUser } from "@/lib/auth-server";
 import { db } from "@/lib/db";
 
@@ -20,9 +21,9 @@ export default async function AdminLayout({
           <span className="text-xl font-bold text-white">Pulse Reader</span>
           <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full font-medium">Admin</span>
         </div>
-        <a href="/app/today" className="text-sm text-gray-400 hover:text-white transition">
+        <Link href="/app/today" className="text-sm text-gray-400 hover:text-white transition">
           ← Voltar ao app
-        </a>
+        </Link>
       </header>
       <main className="px-6 py-8 max-w-7xl mx-auto">
         {children}

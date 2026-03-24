@@ -175,8 +175,8 @@ export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
                 <span>Compartilhe esta transmissão.</span>
               </button>
               <div className="flex gap-6">
-                <a href="/privacy" target="_blank" className="hover:text-[#00ffcc] transition-colors cursor-pointer">Privacidade</a>
-                <a href="/terms" target="_blank" className="hover:text-[#00ffcc] transition-colors cursor-pointer">Termos de Uso</a>
+                <a href={`${basePath}/privacy`} target="_blank" className="hover:text-[#00ffcc] transition-colors cursor-pointer">Privacidade</a>
+                <a href={`${basePath}/terms`} target="_blank" className="hover:text-[#00ffcc] transition-colors cursor-pointer">Termos de Uso</a>
                 <a href="https://wa.me/5511995955869?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20com%20o%20Pulse%20Reader" target="_blank" rel="noopener noreferrer" className="hover:text-[#00ffcc] transition-colors cursor-pointer">Suporte</a>
               </div>
             </footer>

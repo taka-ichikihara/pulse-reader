@@ -6,14 +6,12 @@ export const metadata: Metadata = {
   description: "Termos de uso do Pulse Reader - Takashi Soluções SAAS",
 };
 
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-[#0a0a12] text-[#e8e0f0] font-body">
       <div className="max-w-3xl mx-auto px-6 py-16">
         <Link
-          href={`${BASE_PATH}/app/today`}
+          href="/app/today"
           className="inline-block mb-10 text-[#00ffcc] hover:underline font-label text-sm tracking-wide"
         >
           &larr; Voltar

@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Reader — Recupere o controle da sua atenção</title>
+  <meta name="description" content="Leia o que importa, sem ruído. Pulse Reader é seu leitor RSS com design Neon Tokyo, feito para foco absoluto." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Material Symbols -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            neon: {
+              pink: '#ff2d78',
+              cyan: '#00ffcc',
+              yellow: '#ffe04a',
+            },
+            surface: {
+              base: '#0a0a12',
+              container: '#12121e',
+              elevated: '#1a1a2e',
+              overlay: '#22223a',
+            },
+          },
+          fontFamily: {
+            sora: ['Sora', 'sans-serif'],
+            inter: ['Inter', 'sans-serif'],
+            grotesk: ['Space Grotesk', 'monospace'],
+          },
+          animation: {
+            'fade-in-up': 'fadeInUp 0.6s ease-out forwards',
+            'pulse-glow': 'pulseGlow 2s ease-in-out infinite',
+            'slide-in-right': 'slideInRight 0.5s ease-out forwards',
+            'slide-out-right': 'slideOutRight 0.5s ease-in forwards',
+          },
+          keyframes: {
+            fadeInUp: {
+              '0%': { opacity: '0', transform: 'translateY(20px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            pulseGlow: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '0.7' },
+            },
+            slideInRight: {
+              '0%': { opacity: '0', transform: 'translateX(100%)' },
+              '100%': { opacity: '1', transform: 'translateX(0)' },
+            },
+            slideOutRight: {
+              '0%': { opacity: '1', transform: 'translateX(0)' },
+              '100%': { opacity: '0', transform: 'translateX(100%)' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Neon utilities */
+    .neon-text-primary {
+      color: #ff2d78;
+      text-shadow: 0 0 8px rgba(255, 45, 120, 0.6), 0 0 20px rgba(255, 45, 120, 0.3);
+    }
+    .neon-text-secondary {
+      color: #00ffcc;
+      text-shadow: 0 0 8px rgba(0, 255, 204, 0.6), 0 0 20px rgba(0, 255, 204, 0.3);
+    }
+    .neon-border-primary {
+      border-color: rgba(255, 45, 120, 0.5);
+      box-shadow: inset 0 0 12px rgba(255, 45, 120, 0.1), 0 0 16px rgba(255, 45, 120, 0.15);
+    }
+    .neon-border-secondary {
+      border-color: rgba(0, 255, 204, 0.5);
+      box-shadow: inset 0 0 12px rgba(0, 255, 204, 0.1), 0 0 16px rgba(0, 255, 204, 0.15);
+    }
+
+    /* Grid texture background */
+    .bg-grid {
+      background-image:
+        linear-gradient(rgba(255, 45, 120, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 45, 120, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Scanline overlay */
+    .scanline::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.03) 2px,
+        rgba(0, 0, 0, 0.03) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Button hover glow */
+    .btn-primary:hover {
+      box-shadow: 0 0 20px rgba(255, 45, 120, 0.5), 0 0 40px rgba(255, 45, 120, 0.2);
+    }
+    .btn-secondary:hover {
+      box-shadow: 0 0 20px rgba(0, 255, 204, 0.5), 0 0 40px rgba(0, 255, 204, 0.2);
+    }
+
+    /* Card hover glow */
+    .card-hover:hover {
+      border-color: rgba(255, 45, 120, 0.5);
+      box-shadow: 0 0 24px rgba(255, 45, 120, 0.15), inset 0 0 12px rgba(255, 45, 120, 0.05);
+    }
+
+    /* Gradient border for pricing */
+    .gradient-border {
+      position: relative;
+      background: #12121e;
+      border-radius: 1rem;
+    }
+    .gradient-border::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 1.125rem;
+      background: linear-gradient(135deg, #ff2d78, #00ffcc, #ffe04a, #ff2d78);
+      background-size: 300% 300%;
+      animation: gradientShift 4s ease infinite;
+      z-index: -1;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* FAQ accordion */
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease, padding 0.3s ease;
+    }
+    .faq-item.open .faq-answer {
+      max-height: 200px;
+      padding-top: 0.75rem;
+    }
+    .faq-item.open .faq-icon {
+      transform: rotate(180deg);
+    }
+    .faq-icon {
+      transition: transform 0.3s ease;
+    }
+
+    /* Social proof notification */
+    .notification-enter { animation: slideInRight 0.5s ease-out forwards; }
+    .notification-exit { animation: slideOutRight 0.5s ease-in forwards; }
+
+    /* Mobile menu */
+    .mobile-menu {
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+    }
+    .mobile-menu.open {
+      transform: translateX(0);
+    }
+
+    /* Smooth transitions */
+    * { scroll-behavior: smooth; }
+  </style>
+</head>
+
+<body class="bg-surface-base text-gray-200 font-inter scanline bg-grid min-h-screen antialiased">
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- NAVBAR                                      -->
+  <!-- ═══════════════════════════════════════════ -->
+  <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 bg-surface-base/80 backdrop-blur-xl border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo -->
+        <a href="#" class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-neon-pink text-3xl">rss_feed</span>
+          <span class="font-sora font-bold text-xl text-white">Pulse<span class="neon-text-primary">Reader</span></span>
+        </a>
+
+        <!-- Desktop Links -->
+        <div class="hidden md:flex items-center gap-8">
+          <a href="#features" class="text-sm text-gray-400 hover:text-neon-cyan transition-colors duration-300 font-grotesk">Features</a>
+          <a href="#benefits" class="text-sm text-gray-400 hover:text-neon-cyan transition-colors duration-300 font-grotesk">Benefícios</a>
+          <a href="#pricing" class="text-sm text-gray-400 hover:text-neon-cyan transition-colors duration-300 font-grotesk">Preço</a>
+          <a href="/pulse-reader/signup" class="btn-primary inline-flex items-center gap-2 bg-neon-pink/10 border border-neon-pink/50 text-neon-pink px-5 py-2 rounded-lg text-sm font-grotesk font-medium transition-all duration-300 hover:bg-neon-pink/20">
+            Começar Agora
+            <span class="material-symbols-outlined text-base">arrow_forward</span>
+          </a>
+        </div>
+
+        <!-- Hamburger -->
+        <button id="hamburger" class="md:hidden flex flex-col gap-1.5 p-2" aria-label="Abrir menu">
+          <span class="block w-6 h-0.5 bg-gray-300 transition-all duration-300 hamburger-line-1"></span>
+          <span class="block w-6 h-0.5 bg-gray-300 transition-all duration-300 hamburger-line-2"></span>
+          <span class="block w-6 h-0.5 bg-gray-300 transition-all duration-300 hamburger-line-3"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="mobile-menu fixed top-16 right-0 bottom-0 w-72 bg-surface-container/95 backdrop-blur-xl border-l border-white/5 md:hidden z-50">
+      <div class="flex flex-col p-6 gap-6">
+        <a href="#features" class="text-gray-300 hover:text-neon-cyan transition-colors font-grotesk mobile-nav-link">Features</a>
+        <a href="#benefits" class="text-gray-300 hover:text-neon-cyan transition-colors font-grotesk mobile-nav-link">Benefícios</a>
+        <a href="#pricing" class="text-gray-300 hover:text-neon-cyan transition-colors font-grotesk mobile-nav-link">Preço</a>
+        <a href="/pulse-reader/signup" class="btn-primary inline-flex items-center justify-center gap-2 bg-neon-pink/10 border border-neon-pink/50 text-neon-pink px-5 py-3 rounded-lg text-sm font-grotesk font-medium transition-all duration-300 hover:bg-neon-pink/20">
+          Começar Agora
+          <span class="material-symbols-outlined text-base">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SOCIAL PROOF NOTIFICATION                   -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="social-proof" class="fixed bottom-6 right-6 z-40 notification-enter">
+    <div class="flex items-center gap-3 bg-surface-elevated border border-white/10 rounded-xl px-4 py-3 shadow-2xl max-w-xs">
+      <img
+        src="https://lh3.googleusercontent.com/a/ACg8ocLzMGS-pQ7EQKFG3Aca6E5FVH5b7TfLDGr07I_r2dxjGLYpew=s96-c"
+        alt="Tatiana"
+        class="w-10 h-10 rounded-full border border-neon-cyan/30 flex-shrink-0"
+      />
+      <div>
+        <p class="text-xs text-gray-400 font-grotesk">Tatiana acabou de assinar</p>
+        <p class="text-sm text-white font-medium">Plano Elite Runner</p>
+        <p class="text-[10px] text-gray-500 font-grotesk">há 3 minutos</p>
+      </div>
+      <button id="dismiss-notification" class="text-gray-500 hover:text-gray-300 ml-1 flex-shrink-0" aria-label="Fechar">
+        <span class="material-symbols-outlined text-lg">close</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- HERO                                        -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="relative pt-28 pb-16 sm:pt-36 sm:pb-24 overflow-hidden">
+    <!-- Ambient glow -->
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-neon-pink/5 rounded-full blur-[120px] pointer-events-none"></div>
+    <div class="absolute top-1/3 right-0 w-[400px] h-[400px] bg-neon-cyan/5 rounded-full blur-[100px] pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <!-- Badge -->
+      <div class="flex justify-center mb-8">
+        <div class="inline-flex items-center gap-2 bg-surface-elevated border border-neon-yellow/30 rounded-full px-4 py-1.5">
+          <span class="w-2 h-2 bg-neon-yellow rounded-full animate-pulse-glow"></span>
+          <span class="text-xs font-grotesk text-neon-yellow/90 tracking-wide uppercase">Protocolo Neon Tokyo Ativo</span>
+        </div>
+      </div>
+
+      <!-- Headline -->
+      <div class="text-center max-w-4xl mx-auto">
+        <h1 class="font-sora font-extrabold text-4xl sm:text-5xl lg:text-6xl text-white leading-tight mb-6">
+          Recupere o controle da sua
+          <span class="neon-text-primary"> atenção</span>.
+          <br class="hidden sm:block" />
+          Leia o que importa, <span class="neon-text-secondary">sem ruído</span>.
+        </h1>
+        <p class="text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto mb-10 font-inter leading-relaxed">
+          Seu leitor de feeds com design retro-futurista. Adicione qualquer fonte RSS, organize por categorias e leia com foco total — sem algoritmos, sem distrações.
+        </p>
+
+        <!-- CTAs -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <a href="/pulse-reader/signup" class="btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-neon-pink/10 border border-neon-pink/50 text-neon-pink px-8 py-3.5 rounded-xl text-base font-grotesk font-semibold transition-all duration-300 hover:bg-neon-pink/20">
+            <span class="material-symbols-outlined text-xl">bolt</span>
+            Começar Agora
+          </a>
+          <a href="/pulse-reader/login" class="btn-secondary w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-neon-cyan/5 border border-neon-cyan/30 text-neon-cyan px-8 py-3.5 rounded-xl text-base font-grotesk font-semibold transition-all duration-300 hover:bg-neon-cyan/10">
+            <span class="material-symbols-outlined text-xl">play_circle</span>
+            Ver Demonstração
+          </a>
+        </div>
+      </div>
+
+      <!-- Bento Grid -->
+      <div id="features" class="mt-16 sm:mt-24 grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
+        <!-- Top 3 squares -->
+        <div class="aspect-square rounded-xl overflow-hidden border border-white/10 card-hover transition-all duration-300">
+          <img
+            src="https://lh3.googleusercontent.com/aida/AIdBs6hmLqrxSf9bGijjrHfvJ4dQux4GShwMRSmPxJnUExn8=s512"
+            alt="Interface do Pulse Reader — feed organizado"
+            class="w-full h-full object-cover"
+            loading="lazy"
+          />
+        </div>
+        <div class="aspect-square rounded-xl overflow-hidden border border-white/10 card-hover transition-all duration-300">
+          <img
+            src="https://lh3.googleusercontent.com/aida/AIdBs6g_H9ZJJzFNRpqAJqU2JjFXN_lqr40zPrLs1IqgTMDs=s512"
+            alt="Leitura focada sem distrações"
+            class="w-full h-full object-cover"
+            loading="lazy"
+          />
+        </div>
+        <div class="aspect-square rounded-xl overflow-hidden border border-white/10 card-hover transition-all duration-300 col-span-2 md:col-span-1">
+          <img
+            src="https://lh3.googleusercontent.com/aida/AIdBs6h7K2qBdhvGH9q7nE4bCAH2KAjlwVhGBxZsBrUZQKr3=s512"
+            alt="Categorias inteligentes"
+            class="w-full h-full object-cover"
+            loading="lazy"
+          />
+        </div>
+        <!-- Wide image -->
+        <div class="col-span-2 rounded-xl overflow-hidden border border-white/10 card-hover transition-all duration-300 aspect-[2/1]">
+          <img
+            src="https://lh3.googleusercontent.com/aida/AIdBs6gkLkQjnKPB-wNBrNPl2_2eMWM-nPnxvVNiQBJ3X7Ic=s1024"
+            alt="Dashboard do Pulse Reader"
+            class="w-full h-full object-cover"
+            loading="lazy"
+          />
+        </div>
+        <!-- Icon card -->
+        <div class="rounded-xl border border-neon-pink/20 bg-surface-container flex items-center justify-center card-hover transition-all duration-300 aspect-square md:aspect-auto">
+          <div class="text-center p-4">
+            <span class="material-symbols-outlined text-5xl neon-text-primary mb-2 block">auto_awesome</span>
+            <p class="text-sm font-grotesk text-gray-400">Powered by<br /><span class="text-white font-semibold">Neon Tokyo</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- PROBLEM                                     -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="py-20 sm:py-28 relative">
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-neon-pink/[0.02] to-transparent pointer-events-none"></div>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
+      <span class="material-symbols-outlined text-6xl text-neon-yellow/60 mb-6 block">warning</span>
+      <h2 class="font-sora font-bold text-3xl sm:text-4xl lg:text-5xl text-white mb-6 leading-tight">
+        Cansado de algoritmos decidindo<br class="hidden sm:block" />
+        <span class="neon-text-primary">o que você vê</span>?
+      </h2>
+      <p class="text-lg text-gray-400 max-w-2xl mx-auto leading-relaxed">
+        Redes sociais fragmentam sua atenção. Newsletters acumulam na inbox. Você consome o que o algoritmo quer, não o que você precisa. O Pulse Reader devolve o controle para você.
+      </p>
+      <div class="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="bg-surface-container border border-white/5 rounded-xl p-6 text-center">
+          <p class="font-sora font-bold text-3xl neon-text-primary mb-1">73%</p>
+          <p class="text-sm text-gray-500 font-grotesk">do conteúdo que você vê é irrelevante</p>
+        </div>
+        <div class="bg-surface-container border border-white/5 rounded-xl p-6 text-center">
+          <p class="font-sora font-bold text-3xl neon-text-secondary mb-1">2.5h</p>
+          <p class="text-sm text-gray-500 font-grotesk">perdidas por dia em scroll infinito</p>
+        </div>
+        <div class="bg-surface-container border border-white/5 rounded-xl p-6 text-center">
+          <p class="font-sora font-bold text-3xl text-neon-yellow" style="text-shadow: 0 0 8px rgba(255,224,74,0.6);">47%</p>
+          <p class="text-sm text-gray-500 font-grotesk">se sentem sobrecarregados com informação</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- BENEFITS                                    -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section id="benefits" class="py-20 sm:py-28 relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <p class="font-grotesk text-sm uppercase tracking-widest text-neon-cyan/70 mb-3">Por que Pulse Reader?</p>
+        <h2 class="font-sora font-bold text-3xl sm:text-4xl text-white">
+          Projetado para quem valoriza <span class="neon-text-secondary">foco</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Card 1 -->
+        <div class="bg-surface-container border border-white/5 rounded-2xl p-8 card-hover transition-all duration-300 group">
+          <div class="w-14 h-14 rounded-xl bg-neon-pink/10 border border-neon-pink/20 flex items-center justify-center mb-6 group-hover:neon-border-primary transition-all duration-300">
+            <span class="material-symbols-outlined text-neon-pink text-2xl">center_focus_strong</span>
+          </div>
+          <h3 class="font-sora font-bold text-xl text-white mb-3">Foco Absoluto</h3>
+          <p class="text-gray-400 leading-relaxed">
+            Interface limpa e sem distrações. Modo leitura imersivo que elimina todo o ruído visual e mantém você focado no conteúdo.
+          </p>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="bg-surface-container border border-white/5 rounded-2xl p-8 card-hover transition-all duration-300 group">
+          <div class="w-14 h-14 rounded-xl bg-neon-cyan/10 border border-neon-cyan/20 flex items-center justify-center mb-6 group-hover:neon-border-secondary transition-all duration-300">
+            <span class="material-symbols-outlined text-neon-cyan text-2xl">category</span>
+          </div>
+          <h3 class="font-sora font-bold text-xl text-white mb-3">Organização Inteligente</h3>
+          <p class="text-gray-400 leading-relaxed">
+            Categorize seus feeds com tags personalizadas. Crie coleções temáticas e encontre qualquer artigo em segundos.
+          </p>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="bg-surface-container border border-white/5 rounded-2xl p-8 card-hover transition-all duration-300 group">
+          <div class="w-14 h-14 rounded-xl bg-neon-yellow/10 border border-neon-yellow/20 flex items-center justify-center mb-6">
+            <span class="material-symbols-outlined text-neon-yellow text-2xl">electric_bolt</span>
+          </div>
+          <h3 class="font-sora font-bold text-xl text-white mb-3">Rapidez Retro-Futurista</h3>
+          <p class="text-gray-400 leading-relaxed">
+            Carregamento instantâneo com cache inteligente. Design Neon Tokyo que combina performance com estética cyberpunk.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- TESTIMONIALS                                -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="py-20 sm:py-28 relative">
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-neon-cyan/[0.02] to-transparent pointer-events-none"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <div class="text-center mb-16">
+        <p class="font-grotesk text-sm uppercase tracking-widest text-neon-pink/70 mb-3">Depoimentos</p>
+        <h2 class="font-sora font-bold text-3xl sm:text-4xl text-white">
+          Quem usa, <span class="neon-text-primary">recomenda</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Testimonial 1 -->
+        <div class="bg-surface-container border border-white/5 rounded-2xl p-8 card-hover transition-all duration-300">
+          <div class="flex items-center gap-1 mb-4">
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+          </div>
+          <p class="text-gray-300 leading-relaxed mb-6 italic">
+            "Finalmente um leitor RSS que não parece ter saído dos anos 2000. O design é incrível e a experiência de leitura é perfeita."
+          </p>
+          <div class="flex items-center gap-3">
+            <img
+              src="https://lh3.googleusercontent.com/a/ACg8ocKwB1gq_xp8rMwL9Z5a3k4N7hJQ2v6i8GEZrKCZcYxX=s96-c"
+              alt="Lucas Silva"
+              class="w-10 h-10 rounded-full border border-neon-pink/30"
+              loading="lazy"
+            />
+            <div>
+              <p class="text-sm text-white font-medium">Lucas Silva</p>
+              <p class="text-xs text-gray-500 font-grotesk">Designer de Produto</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Testimonial 2 -->
+        <div class="bg-surface-container border border-white/5 rounded-2xl p-8 card-hover transition-all duration-300">
+          <div class="flex items-center gap-1 mb-4">
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+          </div>
+          <p class="text-gray-300 leading-relaxed mb-6 italic">
+            "Eu lia newsletters de forma caótica. Com o Pulse Reader, organizo tudo por temas e leio no meu ritmo. Produtividade disparou!"
+          </p>
+          <div class="flex items-center gap-3">
+            <img
+              src="https://lh3.googleusercontent.com/a/ACg8ocJ_Z1gRpODvmqKE7n0YfLN7QKjhGSuXvHB2cPTaJrmh=s96-c"
+              alt="Mariana Costa"
+              class="w-10 h-10 rounded-full border border-neon-cyan/30"
+              loading="lazy"
+            />
+            <div>
+              <p class="text-sm text-white font-medium">Mariana Costa</p>
+              <p class="text-xs text-gray-500 font-grotesk">Marketing Manager</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Testimonial 3 -->
+        <div class="bg-surface-container border border-white/5 rounded-2xl p-8 card-hover transition-all duration-300">
+          <div class="flex items-center gap-1 mb-4">
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star</span>
+            <span class="material-symbols-outlined text-neon-yellow text-lg">star_half</span>
+          </div>
+          <p class="text-gray-300 leading-relaxed mb-6 italic">
+            "A estética Neon Tokyo é viciante. Mas o que me mantém é a velocidade — carrega tudo instantaneamente, sem travamento."
+          </p>
+          <div class="flex items-center gap-3">
+            <img
+              src="https://lh3.googleusercontent.com/a/ACg8ocKaPcfG0L9emB5j1bN8x9a3QHr7rDcLqHbE4hKyJfaN=s96-c"
+              alt="Ricardo Alves"
+              class="w-10 h-10 rounded-full border border-neon-yellow/30"
+              loading="lazy"
+            />
+            <div>
+              <p class="text-sm text-white font-medium">Ricardo Alves</p>
+              <p class="text-xs text-gray-500 font-grotesk">Desenvolvedor Full Stack</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- HOW IT WORKS                                -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="py-20 sm:py-28 relative">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <p class="font-grotesk text-sm uppercase tracking-widest text-neon-yellow/70 mb-3">Como funciona</p>
+        <h2 class="font-sora font-bold text-3xl sm:text-4xl text-white">
+          Simples como <span class="neon-text-primary">1-2-3</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Step 1 -->
+        <div class="text-center group">
+          <div class="w-20 h-20 rounded-2xl bg-surface-container border border-neon-pink/20 flex items-center justify-center mx-auto mb-6 group-hover:neon-border-primary transition-all duration-300">
+            <span class="font-sora font-bold text-2xl neon-text-primary">01</span>
+          </div>
+          <h3 class="font-sora font-bold text-lg text-white mb-2">Adicione</h3>
+          <p class="text-gray-400 text-sm leading-relaxed">
+            Cole a URL de qualquer blog, newsletter ou site com feed RSS. O Pulse Reader detecta e importa automaticamente.
+          </p>
+        </div>
+
+        <!-- Connector (desktop) -->
+        <div class="hidden md:flex items-start justify-center pt-10">
+          <div class="w-full h-px bg-gradient-to-r from-neon-pink/30 via-neon-cyan/30 to-neon-yellow/30 relative">
+            <span class="material-symbols-outlined text-neon-cyan/50 absolute -top-3 left-1/2 -translate-x-1/2">arrow_forward</span>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="text-center group">
+          <div class="w-20 h-20 rounded-2xl bg-surface-container border border-neon-cyan/20 flex items-center justify-center mx-auto mb-6 group-hover:neon-border-secondary transition-all duration-300">
+            <span class="font-sora font-bold text-2xl neon-text-secondary">02</span>
+          </div>
+          <h3 class="font-sora font-bold text-lg text-white mb-2">Organize</h3>
+          <p class="text-gray-400 text-sm leading-relaxed">
+            Crie categorias como "Tech", "Design" ou "Negócios". Arraste seus feeds para onde fizer sentido.
+          </p>
+        </div>
+      </div>
+
+      <!-- Step 3 centered below -->
+      <div class="mt-8 md:mt-12 text-center group max-w-xs mx-auto">
+        <div class="w-20 h-20 rounded-2xl bg-surface-container border border-neon-yellow/20 flex items-center justify-center mx-auto mb-6">
+          <span class="font-sora font-bold text-2xl text-neon-yellow" style="text-shadow: 0 0 8px rgba(255,224,74,0.6);">03</span>
+        </div>
+        <h3 class="font-sora font-bold text-lg text-white mb-2">Leia</h3>
+        <p class="text-gray-400 text-sm leading-relaxed">
+          Abra o Pulse Reader e tenha acesso a todo o conteúdo que importa, organizado e sem ruído. Leitura imersiva.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- PRICING                                     -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section id="pricing" class="py-20 sm:py-28 relative">
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-neon-pink/[0.02] to-transparent pointer-events-none"></div>
+    <div class="max-w-lg mx-auto px-4 sm:px-6 lg:px-8 relative">
+      <div class="text-center mb-12">
+        <p class="font-grotesk text-sm uppercase tracking-widest text-neon-cyan/70 mb-3">Investimento</p>
+        <h2 class="font-sora font-bold text-3xl sm:text-4xl text-white">
+          Um plano. <span class="neon-text-secondary">Tudo incluso.</span>
+        </h2>
+      </div>
+
+      <!-- Pricing Card -->
+      <div class="gradient-border">
+        <div class="bg-surface-container rounded-2xl p-8 sm:p-10 relative overflow-hidden">
+          <!-- Popular badge -->
+          <div class="absolute top-0 right-0">
+            <div class="bg-neon-pink text-white text-xs font-grotesk font-semibold px-4 py-1 rounded-bl-xl">
+              POPULAR
+            </div>
+          </div>
+
+          <div class="text-center">
+            <span class="material-symbols-outlined text-4xl neon-text-primary mb-4 block">workspace_premium</span>
+            <h3 class="font-sora font-bold text-2xl text-white mb-1">Elite Runner</h3>
+            <p class="text-gray-500 font-grotesk text-sm mb-6">Acesso completo ao Pulse Reader</p>
+
+            <div class="flex items-baseline justify-center gap-1 mb-8">
+              <span class="text-gray-500 text-lg">R$</span>
+              <span class="font-sora font-extrabold text-5xl text-white">29</span>
+              <span class="text-gray-500 font-grotesk">/mês</span>
+            </div>
+
+            <!-- Features -->
+            <ul class="text-left space-y-3 mb-10">
+              <li class="flex items-center gap-3 text-gray-300 text-sm">
+                <span class="material-symbols-outlined text-neon-cyan text-lg">check_circle</span>
+                Feeds RSS ilimitados
+              </li>
+              <li class="flex items-center gap-3 text-gray-300 text-sm">
+                <span class="material-symbols-outlined text-neon-cyan text-lg">check_circle</span>
+                Categorias e tags personalizadas
+              </li>
+              <li class="flex items-center gap-3 text-gray-300 text-sm">
+                <span class="material-symbols-outlined text-neon-cyan text-lg">check_circle</span>
+                Modo leitura imersiva
+              </li>
+              <li class="flex items-center gap-3 text-gray-300 text-sm">
+                <span class="material-symbols-outlined text-neon-cyan text-lg">check_circle</span>
+                Cache inteligente offline
+              </li>
+              <li class="flex items-center gap-3 text-gray-300 text-sm">
+                <span class="material-symbols-outlined text-neon-cyan text-lg">check_circle</span>
+                Design Neon Tokyo exclusivo
+              </li>
+              <li class="flex items-center gap-3 text-gray-300 text-sm">
+                <span class="material-symbols-outlined text-neon-cyan text-lg">check_circle</span>
+                Suporte prioritário via WhatsApp
+              </li>
+            </ul>
+
+            <a href="/pulse-reader/signup" class="btn-primary w-full inline-flex items-center justify-center gap-2 bg-neon-pink/10 border-2 border-neon-pink/60 text-neon-pink px-8 py-4 rounded-xl text-lg font-sora font-bold transition-all duration-300 hover:bg-neon-pink/20">
+              <span class="material-symbols-outlined text-xl">bolt</span>
+              Assinar Agora por R$ 29/mês
+            </a>
+
+            <p class="text-xs text-gray-600 mt-4 font-grotesk">Cancele quando quiser. Sem multa, sem burocracia.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- FAQ                                         -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="py-20 sm:py-28 relative">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-12">
+        <p class="font-grotesk text-sm uppercase tracking-widest text-neon-yellow/70 mb-3">Dúvidas</p>
+        <h2 class="font-sora font-bold text-3xl sm:text-4xl text-white">
+          Perguntas <span class="neon-text-primary">frequentes</span>
+        </h2>
+      </div>
+
+      <div class="space-y-4">
+        <!-- FAQ 1 -->
+        <div class="faq-item bg-surface-container border border-white/5 rounded-xl overflow-hidden cursor-pointer transition-all duration-300 hover:border-white/10" onclick="toggleFaq(this)">
+          <div class="flex items-center justify-between p-5">
+            <h3 class="font-sora font-semibold text-white text-sm sm:text-base pr-4">O que é RSS e por que usar um leitor?</h3>
+            <span class="material-symbols-outlined text-gray-500 faq-icon flex-shrink-0">expand_more</span>
+          </div>
+          <div class="faq-answer px-5 pb-5">
+            <p class="text-gray-400 text-sm leading-relaxed">
+              RSS (Really Simple Syndication) é um formato que permite acompanhar atualizações de sites sem precisar visitá-los. Com o Pulse Reader, você centraliza todo o conteúdo que importa em um só lugar, sem algoritmos decidindo o que mostrar.
+            </p>
+          </div>
+        </div>
+
+        <!-- FAQ 2 -->
+        <div class="faq-item bg-surface-container border border-white/5 rounded-xl overflow-hidden cursor-pointer transition-all duration-300 hover:border-white/10" onclick="toggleFaq(this)">
+          <div class="flex items-center justify-between p-5">
+            <h3 class="font-sora font-semibold text-white text-sm sm:text-base pr-4">Posso cancelar a assinatura a qualquer momento?</h3>
+            <span class="material-symbols-outlined text-gray-500 faq-icon flex-shrink-0">expand_more</span>
+          </div>
+          <div class="faq-answer px-5 pb-5">
+            <p class="text-gray-400 text-sm leading-relaxed">
+              Sim! Você pode cancelar quando quiser, sem multas ou burocracia. Seu acesso continua ativo até o final do período pago. Sem perguntas, sem complicação.
+            </p>
+          </div>
+        </div>
+
+        <!-- FAQ 3 -->
+        <div class="faq-item bg-surface-container border border-white/5 rounded-xl overflow-hidden cursor-pointer transition-all duration-300 hover:border-white/10" onclick="toggleFaq(this)">
+          <div class="flex items-center justify-between p-5">
+            <h3 class="font-sora font-semibold text-white text-sm sm:text-base pr-4">Funciona no celular e no desktop?</h3>
+            <span class="material-symbols-outlined text-gray-500 faq-icon flex-shrink-0">expand_more</span>
+          </div>
+          <div class="faq-answer px-5 pb-5">
+            <p class="text-gray-400 text-sm leading-relaxed">
+              O Pulse Reader é totalmente responsivo e funciona perfeitamente em qualquer dispositivo — desktop, tablet e celular. A experiência Neon Tokyo se adapta a qualquer tela.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- FINAL CTA                                   -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="py-20 sm:py-28 relative">
+    <div class="absolute inset-0 bg-gradient-to-t from-neon-pink/[0.03] to-transparent pointer-events-none"></div>
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
+      <span class="material-symbols-outlined text-5xl neon-text-secondary mb-6 block">rocket_launch</span>
+      <h2 class="font-sora font-bold text-3xl sm:text-4xl text-white mb-4">
+        Pronto para ler com <span class="neon-text-primary">foco total</span>?
+      </h2>
+      <p class="text-lg text-gray-400 max-w-xl mx-auto mb-10">
+        Junte-se a centenas de leitores que recuperaram o controle da sua atenção.
+      </p>
+      <a href="/pulse-reader/signup" class="btn-primary inline-flex items-center gap-2 bg-neon-pink/10 border-2 border-neon-pink/60 text-neon-pink px-10 py-4 rounded-xl text-lg font-sora font-bold transition-all duration-300 hover:bg-neon-pink/20">
+        <span class="material-symbols-outlined text-xl">bolt</span>
+        Garantir meu acesso
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- FOOTER                                      -->
+  <!-- ═══════════════════════════════════════════ -->
+  <footer class="border-t border-white/5 bg-surface-container/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
+        <!-- Column 1: Brand -->
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="material-symbols-outlined text-neon-pink text-2xl">rss_feed</span>
+            <span class="font-sora font-bold text-lg text-white">Pulse<span class="neon-text-primary">Reader</span></span>
+          </div>
+          <p class="text-sm text-gray-500 leading-relaxed">
+            Seu leitor de feeds com design retro-futurista. Leia o que importa, sem ruído.
+          </p>
+        </div>
+
+        <!-- Column 2: Links -->
+        <div>
+          <h4 class="font-grotesk font-semibold text-sm text-gray-300 uppercase tracking-wider mb-4">Links</h4>
+          <ul class="space-y-2">
+            <li><a href="#features" class="text-sm text-gray-500 hover:text-neon-cyan transition-colors">Features</a></li>
+            <li><a href="#benefits" class="text-sm text-gray-500 hover:text-neon-cyan transition-colors">Benefícios</a></li>
+            <li><a href="#pricing" class="text-sm text-gray-500 hover:text-neon-cyan transition-colors">Preço</a></li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Legal -->
+        <div>
+          <h4 class="font-grotesk font-semibold text-sm text-gray-300 uppercase tracking-wider mb-4">Legal</h4>
+          <ul class="space-y-2">
+            <li><a href="/pulse-reader/terms" class="text-sm text-gray-500 hover:text-neon-cyan transition-colors">Termos de Uso</a></li>
+            <li><a href="/pulse-reader/privacy" class="text-sm text-gray-500 hover:text-neon-cyan transition-colors">Privacidade</a></li>
+            <li><a href="https://wa.me/5511995955869?text=Ol%C3%A1!%20Preciso%20de%20suporte%20do%20Pulse%20Reader" target="_blank" rel="noopener" class="text-sm text-gray-500 hover:text-neon-cyan transition-colors">Suporte</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Copyright -->
+      <div class="border-t border-white/5 mt-10 pt-6 text-center">
+        <p class="text-xs text-gray-600 font-grotesk">&copy; 2026 Pulse Reader. Todos os direitos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCRIPTS                                     -->
+  <!-- ═══════════════════════════════════════════ -->
+  <script>
+    // ---- Social Proof auto-dismiss (8 seconds) ----
+    const socialProof = document.getElementById('social-proof');
+    const dismissBtn = document.getElementById('dismiss-notification');
+
+    function dismissNotification() {
+      if (!socialProof) return;
+      socialProof.classList.remove('notification-enter');
+      socialProof.classList.add('notification-exit');
+      setTimeout(() => socialProof.remove(), 500);
+    }
+
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', dismissNotification);
+    }
+
+    setTimeout(dismissNotification, 8000);
+
+    // ---- Mobile Hamburger Menu ----
+    const hamburger = document.getElementById('hamburger');
+    const mobileMenu = document.getElementById('mobile-menu');
+    let menuOpen = false;
+
+    hamburger.addEventListener('click', () => {
+      menuOpen = !menuOpen;
+      mobileMenu.classList.toggle('open', menuOpen);
+      // Animate hamburger lines
+      const lines = hamburger.querySelectorAll('span');
+      if (menuOpen) {
+        lines[0].style.transform = 'rotate(45deg) translate(4px, 4px)';
+        lines[1].style.opacity = '0';
+        lines[2].style.transform = 'rotate(-45deg) translate(4px, -4px)';
+      } else {
+        lines[0].style.transform = '';
+        lines[1].style.opacity = '';
+        lines[2].style.transform = '';
+      }
+    });
+
+    // Close mobile menu on nav link click
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        menuOpen = false;
+        mobileMenu.classList.remove('open');
+        const lines = hamburger.querySelectorAll('span');
+        lines[0].style.transform = '';
+        lines[1].style.opacity = '';
+        lines[2].style.transform = '';
+      });
+    });
+
+    // ---- FAQ Accordion ----
+    function toggleFaq(element) {
+      const wasOpen = element.classList.contains('open');
+      // Close all
+      document.querySelectorAll('.faq-item').forEach(item => item.classList.remove('open'));
+      // Toggle clicked
+      if (!wasOpen) {
+        element.classList.add('open');
+      }
+    }
+
+    // ---- Navbar scroll effect ----
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        navbar.classList.add('shadow-lg', 'shadow-black/20');
+      } else {
+        navbar.classList.remove('shadow-lg', 'shadow-black/20');
+      }
+    });
+  </script>
+</body>
+</html>
