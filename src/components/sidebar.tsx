@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -8,114 +9,37 @@ import {
   CalendarDays,
   ChevronRight,
   Folder,
+  FolderOpen,
   LayoutDashboard,
   LogOut,
-  Moon,
   Rss,
   Settings,
-  Sun,
 } from "lucide-react";
-import { useTheme } from "next-themes";
-import { cn, basePath } from "@/lib/utils";
-import { useFolders, useUpdateFolder } from "@/hooks/use-folders";
+import { cn } from "@/lib/utils";
 import { signOut } from "@/lib/auth-client";
-import { useEffect, useRef, useState } from "react";
-import { useLanguage } from "@/contexts/language-context";
-import type { Source } from "@/types";
+import { useFolders } from "@/hooks/use-folders";
 
 interface SidebarProps {
   onClose?: () => void;
   isAdmin?: boolean;
 }
 
-const FOLDER_COLORS = [
-  "#ef4444", "#f97316", "#f59e0b", "#84cc16",
-  "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6",
-  "#ec4899", "#64748b", "#e2e8f0",
-];
-
-function getFaviconUrl(source: Source): string {
-  try {
-    const base = source.site_url ?? source.feed_url;
-    const { hostname } = new URL(base);
-    return `https://www.google.com/s2/favicons?domain=${hostname}&sz=32`;
-  } catch {
-    return "";
-  }
-}
-
-function ColorPicker({
-  current,
-  onSelect,
-  onClose,
-}: {
-  current: string | null;
-  onSelect: (color: string | null) => void;
-  onClose: () => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handler(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    }
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [onClose]);
-
-  return (
-    <div
-      ref={ref}
-      className="absolute left-6 top-6 z-50 p-2 rounded-xl bg-zinc-800 border border-white/10 shadow-xl"
-    >
-      <div className="grid grid-cols-4 gap-1.5 mb-2">
-        {FOLDER_COLORS.map((color) => (
-          <button
-            key={color}
-            onClick={() => { onSelect(color); onClose(); }}
-            className={cn(
-              "w-6 h-6 rounded-full border-2 transition-transform hover:scale-110",
-              current === color ? "border-white" : "border-transparent"
-            )}
-            style={{ backgroundColor: color }}
-          />
-        ))}
-      </div>
-      {current && (
-        <button
-          onClick={() => { onSelect(null); onClose(); }}
-          className="w-full text-xs text-zinc-400 hover:text-white py-1 rounded hover:bg-white/10 transition-colors"
-        >
-          Remover cor
-        </button>
-      )}
-    </div>
-  );
-}
-
 export function Sidebar({ onClose, isAdmin }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: folders } = useFolders();
-  const updateFolder = useUpdateFolder();
-  const { t } = useLanguage();
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
 
-  const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
-  const [colorPickerFor, setColorPickerFor] = useState<string | null>(null);
-
-  const NAV_ITEMS = [
-    { href: "/app/today", label: t("nav_today"), icon: CalendarDays },
-    { href: "/app/unread", label: t("nav_unread"), icon: BookOpen },
-    { href: "/app/saved", label: t("nav_saved"), icon: Bookmark },
+  const NAV_TOP = [
+    { href: "/app/today", label: "HOJE", icon: CalendarDays },
+    { href: "/app/unread", label: "NÃO LIDOS", icon: BookOpen },
+    { href: "/app/saved", label: "SALVOS", icon: Bookmark },
   ];
 
-  const BOTTOM_ITEMS = [
-    { href: "/app/sources", label: t("nav_sources"), icon: Rss },
-    { href: "/app/folders", label: t("nav_folders"), icon: Folder },
-    { href: "/app/settings", label: t("nav_settings"), icon: Settings },
+  const NAV_BOTTOM = [
+    { href: "/app/sources", label: "FONTES", icon: Rss },
+    { href: "/app/folders", label: "PASTAS", icon: Folder },
+    { href: "/app/settings", label: "CONFIGURAÇÕES", icon: Settings },
   ];
 
   async function handleSignOut() {
@@ -129,232 +53,150 @@ export function Sidebar({ onClose, isAdmin }: SidebarProps) {
   }
 
   function toggleFolder(id: string) {
-    setExpandedFolders((prev) => ({ ...prev, [id]: !prev[id] }));
+    setExpandedFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
-  function NavLink({
-    href,
-    label,
-    icon: Icon,
-  }: {
-    href: string;
-    label: string;
-    icon: React.ElementType;
-  }) {
-    return (
-      <Link
-        href={href}
-        onClick={onClose}
-        className={cn(
-          "flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors",
-          isActive(href)
-            ? "bg-primary/10 text-primary font-medium"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-        )}
-      >
-        <Icon className="w-4 h-4 flex-shrink-0" />
-        {label}
-      </Link>
+  const linkClass = (active: boolean) =>
+    cn(
+      "flex items-center gap-3 px-3 py-2.5 rounded-md transition-all",
+      "font-[family-name:var(--font-space-grotesk)] text-[10px] uppercase tracking-widest",
+      active
+        ? "text-[#ff2d78] border-l-2 border-[#ff2d78] bg-[#ff2d78]/10 drop-shadow-[0_0_8px_rgba(255,45,120,0.4)]"
+        : "text-slate-500 hover:text-[#00ffcc] hover:bg-white/5 border-l-2 border-transparent"
     );
-  }
-
-  function SourceItem({ source }: { source: Source }) {
-    const favicon = getFaviconUrl(source);
-    return (
-      <Link
-        href={`/app/today?source_id=${source.id}`}
-        onClick={onClose}
-        className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-      >
-        {favicon ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={favicon}
-            alt=""
-            width={18}
-            height={18}
-            className="w-[18px] h-[18px] rounded-sm flex-shrink-0 object-contain"
-            onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-          />
-        ) : (
-          <Rss className="w-[18px] h-[18px] flex-shrink-0 text-muted-foreground/50" />
-        )}
-        <span className="truncate text-xs">{source.title ?? source.feed_url}</span>
-      </Link>
-    );
-  }
 
   return (
-    <div className="flex flex-col h-full bg-background border-r border-border w-64">
-      {/* Logo */}
-      <div className="px-4 py-5 border-b border-border">
-        <div className="bg-white rounded-xl px-3 py-2 inline-flex">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`${basePath}/logo.png`}
-            alt="Pulse Reader"
-            className="h-56 w-auto object-contain"
-          />
+    <div className="flex flex-col h-full bg-[#0a0a12] border-r border-[#ff2d78]/20 w-64">
+      {/* User Profile */}
+      <div className="px-4 py-5 border-b border-[#ff2d78]/10">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full border-2 border-[#ff2d78]/50 bg-[#ff2d78]/10 flex items-center justify-center drop-shadow-[0_0_8px_rgba(255,45,120,0.3)]">
+            <span className="text-[#ff2d78] text-sm font-bold font-[family-name:var(--font-space-grotesk)]">
+              U
+            </span>
+          </div>
+          <div className="flex flex-col min-w-0">
+            <span className="text-[#ff2d78] text-sm font-semibold truncate font-[family-name:var(--font-space-grotesk)]">
+              Usuário
+            </span>
+            <span className="text-[10px] uppercase tracking-widest text-[#00ffcc] font-[family-name:var(--font-space-grotesk)]">
+              STATUS: ELITE
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Main nav */}
-      <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
-        {NAV_ITEMS.map((item) => (
-          <NavLink key={item.href} {...item} />
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto px-2 py-4 space-y-1">
+        {/* Top nav items */}
+        {NAV_TOP.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} onClick={onClose} className={linkClass(isActive(href))}>
+            <Icon className="w-4 h-4 flex-shrink-0" />
+            {label}
+          </Link>
         ))}
 
-        {/* Folders section */}
-        {(folders?.length ?? 0) > 0 && (
-          <div className="mt-4 space-y-0.5">
-            <p className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {t("nav_folders_section")}
+        {/* ── Folders tree ── */}
+        {folders && folders.length > 0 && (
+          <div className="pt-3 pb-1">
+            <p className="px-3 mb-2 text-[9px] font-[family-name:var(--font-space-grotesk)] uppercase tracking-[0.2em] text-[#5a5068]">
+              Pastas
             </p>
+            <div className="space-y-0.5">
+              {folders.map((folder) => {
+                const isOpen = expandedFolders.has(folder.id);
+                const hasSources = folder.sources && folder.sources.length > 0;
 
-            {(folders ?? []).map((folder) => {
-              const expanded = expandedFolders[folder.id] ?? false;
-              const sources = folder.sources ?? [];
-              const hasMultiple = sources.length > 1;
-              const folderColor = folder.color ?? undefined;
-
-              return (
-                <div key={folder.id} className="relative">
-                  {/* Color picker */}
-                  {colorPickerFor === folder.id && (
-                    <ColorPicker
-                      current={folder.color}
-                      onSelect={(color) =>
-                        updateFolder.mutate({ id: folder.id, color })
-                      }
-                      onClose={() => setColorPickerFor(null)}
-                    />
-                  )}
-
-                  {/* Folder row */}
-                  <div className="flex items-center gap-1 group">
-                    {/* Toggle arrow */}
-                    {hasMultiple ? (
-                      <button
-                        onClick={() => toggleFolder(folder.id)}
-                        className="flex-shrink-0 p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        <ChevronRight
-                          className={cn(
-                            "w-4 h-4 transition-transform duration-150",
-                            expanded && "rotate-90"
-                          )}
-                        />
-                      </button>
-                    ) : (
-                      <span className="w-[24px] flex-shrink-0" />
-                    )}
-
-                    {/* Folder color dot — abre o picker */}
+                return (
+                  <div key={folder.id}>
+                    {/* Folder row */}
                     <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setColorPickerFor(
-                          colorPickerFor === folder.id ? null : folder.id
-                        );
-                      }}
-                      className="flex-shrink-0 rounded-full transition-transform hover:scale-110"
-                      title="Alterar cor"
+                      onClick={() => toggleFolder(folder.id)}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-md transition-all text-left group hover:bg-white/5"
                     >
-                      <Folder
-                        className="w-5 h-5"
-                        style={{
-                          color: folderColor ?? "currentColor",
-                          fill: folderColor ?? "transparent",
-                        }}
+                      <ChevronRight
+                        className={cn(
+                          "w-3 h-3 text-[#5a5068] transition-transform flex-shrink-0",
+                          isOpen && "rotate-90",
+                          !hasSources && "opacity-0"
+                        )}
                       />
+                      {isOpen ? (
+                        <FolderOpen className="w-3.5 h-3.5 text-[#ff2d78] flex-shrink-0" />
+                      ) : (
+                        <Folder className="w-3.5 h-3.5 text-[#ff2d78] flex-shrink-0" />
+                      )}
+                      <span className="text-[10px] font-[family-name:var(--font-space-grotesk)] uppercase tracking-wider text-slate-400 group-hover:text-[#00ffcc] truncate">
+                        {folder.name}
+                      </span>
                     </button>
 
-                    {/* Folder link */}
-                    <Link
-                      href={`/app/today?folder_id=${folder.id}`}
-                      onClick={onClose}
-                      className="flex-1 py-1.5 pr-2 rounded-md text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors truncate font-medium min-w-0"
-                    >
-                      {folder.name}
-                    </Link>
+                    {/* Sources inside folder */}
+                    {isOpen && hasSources && (
+                      <div className="ml-5 pl-3 border-l border-[#302840] space-y-0.5">
+                        {folder.sources.map((source) => (
+                          <Link
+                            key={source.id}
+                            href={`/app/today?source_id=${source.id}`}
+                            onClick={onClose}
+                            className={cn(
+                              "flex items-center gap-2 px-2 py-2 rounded-md hover:bg-white/5 transition-all group/src",
+                              pathname === "/app/today" && new URLSearchParams(window?.location?.search).get("source_id") === source.id
+                                ? "text-[#00ffcc] bg-[#00ffcc]/5"
+                                : ""
+                            )}
+                          >
+                            <Rss className="w-3.5 h-3.5 text-[#5a5068] group-hover/src:text-[#00ffcc] flex-shrink-0" />
+                            <span className="text-[11px] font-[family-name:var(--font-space-grotesk)] text-[#a098b0] group-hover/src:text-[#00ffcc] truncate">
+                              {source.title ?? source.feed_url.replace(/^https?:\/\//, "").split("/")[0]}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
-
-                  {/* Sources dropdown */}
-                  {(expanded && hasMultiple) && (
-                    <div className="ml-6 mt-0.5 space-y-0.5">
-                      {sources.map((source) => (
-                        <SourceItem key={source.id} source={source} />
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Fonte única */}
-                  {!hasMultiple && sources.length === 1 && (
-                    <div className="ml-6 mt-0.5">
-                      <SourceItem source={sources[0]} />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         )}
-      </nav>
 
-      {/* Bottom nav */}
-      <div className="px-2 py-2 border-t border-border space-y-0.5">
-        {BOTTOM_ITEMS.map((item) => (
-          <NavLink key={item.href} {...item} />
+        {/* Bottom nav items */}
+        {NAV_BOTTOM.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} onClick={onClose} className={linkClass(isActive(href))}>
+            <Icon className="w-4 h-4 flex-shrink-0" />
+            {label}
+          </Link>
         ))}
+
         {isAdmin && (
-          <Link
+          <a
             href="/admin"
-            onClick={onClose}
             className={cn(
-              "flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors",
-              isActive("/admin")
-                ? "bg-blue-500/10 text-blue-400 font-medium"
-                : "text-blue-400/70 hover:bg-muted hover:text-blue-400"
+              "flex items-center gap-3 px-3 py-2.5 rounded-md transition-all",
+              "font-[family-name:var(--font-space-grotesk)] text-[10px] uppercase tracking-widest",
+              "text-slate-500 hover:text-[#00ffcc] hover:bg-white/5 border-l-2 border-transparent"
             )}
           >
             <LayoutDashboard className="w-4 h-4 flex-shrink-0" />
-            Admin
-          </Link>
+            ADMIN
+          </a>
         )}
-        {/* Theme toggle */}
-        <div className="flex gap-1 px-1 py-1 rounded-lg bg-muted">
-          <button
-            onClick={() => setTheme("light")}
-            className={cn(
-              "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors",
-              mounted && theme === "light"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Sun className="w-3.5 h-3.5" />
-            Claro
-          </button>
-          <button
-            onClick={() => setTheme("dark")}
-            className={cn(
-              "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors",
-              mounted && theme === "dark"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Moon className="w-3.5 h-3.5" />
-            Escuro
-          </button>
-        </div>
+      </nav>
 
+      {/* Sign Out */}
+      <div className="px-2 py-3 border-t border-[#ff2d78]/10">
         <button
           onClick={handleSignOut}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md transition-all font-[family-name:var(--font-space-grotesk)] text-[10px] uppercase tracking-widest text-red-500 hover:bg-white/5"
         >
           <LogOut className="w-4 h-4 flex-shrink-0" />
-          {t("nav_signout")}
+          SAIR
         </button>
       </div>
     </div>

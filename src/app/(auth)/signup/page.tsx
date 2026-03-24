@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn, signUp } from "@/lib/auth-client";
-import { basePath } from "@/lib/utils";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -52,13 +51,19 @@ export default function SignupPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
-        <div className="flex justify-center mb-8">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`${basePath}/logo.png`}
-            alt="Pulse Reader"
-            className="h-64 w-auto object-contain"
-          />
+        <div className="flex flex-col items-center mb-10">
+          <div className="relative mb-4">
+            <div className="absolute inset-0 bg-[#ff2d78] blur-2xl opacity-20 rounded-full" />
+            <div className="relative w-20 h-20 border-2 border-[#ff2d78] rounded-xl flex items-center justify-center bg-[#111118] shadow-[0_0_20px_rgba(255,45,120,0.4)]">
+              <span className="font-headline text-5xl font-black text-[#ff2d78] neon-text-glow">P</span>
+            </div>
+          </div>
+          <h1 className="font-headline text-3xl font-extrabold tracking-tight text-[#e8e0f0]">
+            Pulse Reader
+          </h1>
+          <p className="font-label text-[#00ffcc] text-sm tracking-widest mt-2 uppercase secondary-glow">
+            Tudo que importa. Nada que distrai.
+          </p>
         </div>
 
         <div className="bg-card border border-border rounded-xl p-6 shadow-sm">

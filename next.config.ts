@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  basePath: "/pulse-reader",
+  // basePath: "/pulse-reader", // PROD: uncomment for deploy
+  basePath: "",
   images: {
     remotePatterns: [
       {
@@ -13,7 +14,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      allowedOrigins: ["localhost:3000", "app.taketakeia.com.br"],
+      allowedOrigins: ["localhost:3000", "localhost:3001", "app.taketakeia.com.br"],
     },
   },
 };

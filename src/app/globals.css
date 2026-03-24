@@ -4,48 +4,42 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    /* Neon Tokyo — dark-only design system */
+    --background: 240 33% 5%; /* #0a0a12 */
+    --foreground: 252 33% 91%; /* #e8e0f0 */
+    --card: 240 24% 10%; /* #141422 */
+    --card-foreground: 252 33% 91%;
+    --popover: 240 24% 10%;
+    --popover-foreground: 252 33% 91%;
+    --primary: 340 100% 59%; /* #ff2d78 */
+    --primary-foreground: 340 100% 95%;
+    --secondary: 165 100% 50%; /* #00ffcc */
+    --secondary-foreground: 165 100% 5%;
+    --muted: 240 24% 15%; /* #1e1e30 */
+    --muted-foreground: 260 12% 64%; /* #a098b0 */
+    --accent: 50 100% 65%; /* #ffe04a */
+    --accent-foreground: 50 100% 8%;
+    --destructive: 0 100% 63%; /* #ff4444 */
+    --destructive-foreground: 0 0% 98%;
+    --border: 264 24% 20%; /* #302840 */
+    --input: 264 24% 20%;
+    --ring: 340 100% 59%;
     --radius: 0.5rem;
+
+    /* Neon Tokyo surface scale */
+    --surface: 240 33% 5%;
+    --surface-container-lowest: 240 33% 4%; /* #0a0a12 */
+    --surface-container-low: 240 20% 8%; /* #111118 */
+    --surface-container: 240 24% 10%; /* #141422 */
+    --surface-container-high: 240 24% 15%; /* #1e1e30 */
+    --surface-container-highest: 240 20% 20%; /* #28283e */
+    --surface-bright: 240 24% 14%; /* #1a1a2e */
+    --outline: 270 14% 37%; /* #5a5068 */
+    --outline-variant: 264 24% 20%; /* #302840 */
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    /* Same as root — Neon Tokyo is dark-only */
   }
 }
 
@@ -55,7 +49,30 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-color: #0a0a12;
+    background-image:
+      radial-gradient(circle at 50% 50%, rgba(255, 45, 120, 0.05) 0%, transparent 50%),
+      linear-gradient(rgba(10, 10, 18, 0.8) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(10, 10, 18, 0.8) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
   }
+}
+
+/* ── Neon Tokyo Effects ── */
+.neon-text-glow {
+  text-shadow: 0 0 8px rgba(255, 45, 120, 0.8);
+}
+.neon-border-glow {
+  box-shadow: 0 0 12px rgba(255, 45, 120, 0.2), inset 0 0 4px rgba(255, 45, 120, 0.1);
+}
+.secondary-glow {
+  text-shadow: 0 0 8px rgba(0, 255, 204, 0.6);
+}
+.scanline-overlay {
+  background-image:
+    linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.1) 50%),
+    linear-gradient(90deg, rgba(255,0,0,0.02), rgba(0,255,0,0.01), rgba(0,0,255,0.02));
+  background-size: 100% 2px, 3px 100%;
 }
 
 /* ── Article Reader Content Styles ── */

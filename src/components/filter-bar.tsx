@@ -28,21 +28,23 @@ export function FilterBar({ filters, onChange, hideUnreadToggle }: FilterBarProp
     <div className="flex flex-wrap items-center gap-2 mb-4">
       {/* Search */}
       <div className="relative flex-1 min-w-48">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a098b0]" />
         <input
           type="text"
           placeholder={t("filter_search")}
           value={filters.search}
           onChange={(e) => onChange({ search: e.target.value })}
           className={cn(
-            "w-full pl-8 pr-8 py-1.5 text-sm rounded-md border border-border bg-background",
-            "focus:outline-none focus:ring-2 focus:ring-ring"
+            "w-full pl-8 pr-8 py-1.5 text-sm rounded-lg font-label",
+            "bg-[#1e1e30] border border-[#302840]/30 text-[#e8e0f0] placeholder-[#a098b0]/50",
+            "focus:outline-none focus:ring-1 focus:ring-[#ff2d78] focus:border-[#ff2d78]",
+            "transition-all duration-300"
           )}
         />
         {filters.search && (
           <button
             onClick={() => onChange({ search: "" })}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#a098b0] hover:text-[#ff2d78] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -53,7 +55,12 @@ export function FilterBar({ filters, onChange, hideUnreadToggle }: FilterBarProp
       <select
         value={filters.folder_id}
         onChange={(e) => onChange({ folder_id: e.target.value, source_id: "" })}
-        className="text-sm rounded-md border border-border bg-background py-1.5 px-2 focus:outline-none focus:ring-2 focus:ring-ring"
+        className={cn(
+          "text-sm rounded-lg font-label py-1.5 px-2",
+          "bg-[#1e1e30] border border-[#302840]/30 text-[#e8e0f0]",
+          "focus:outline-none focus:ring-1 focus:ring-[#ff2d78] focus:border-[#ff2d78]",
+          "transition-all duration-300"
+        )}
       >
         <option value="">{t("filter_all_folders")}</option>
         {(folders ?? []).map((f) => (
@@ -65,7 +72,12 @@ export function FilterBar({ filters, onChange, hideUnreadToggle }: FilterBarProp
       <select
         value={filters.source_id}
         onChange={(e) => onChange({ source_id: e.target.value, folder_id: "" })}
-        className="text-sm rounded-md border border-border bg-background py-1.5 px-2 focus:outline-none focus:ring-2 focus:ring-ring"
+        className={cn(
+          "text-sm rounded-lg font-label py-1.5 px-2",
+          "bg-[#1e1e30] border border-[#302840]/30 text-[#e8e0f0]",
+          "focus:outline-none focus:ring-1 focus:ring-[#ff2d78] focus:border-[#ff2d78]",
+          "transition-all duration-300"
+        )}
       >
         <option value="">{t("filter_all_sources")}</option>
         {(sources ?? []).map((s) => (
@@ -78,10 +90,10 @@ export function FilterBar({ filters, onChange, hideUnreadToggle }: FilterBarProp
         <button
           onClick={() => onChange({ unread_only: !filters.unread_only })}
           className={cn(
-            "px-3 py-1.5 text-sm rounded-md border transition-colors",
+            "px-3 py-1.5 text-sm rounded-lg font-label border transition-all duration-300",
             filters.unread_only
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border hover:bg-muted"
+              ? "border-[#ff2d78]/50 bg-[#ff2d78]/10 text-[#ff2d78] shadow-[0_0_8px_rgba(255,45,120,0.2)]"
+              : "border-[#302840]/30 bg-[#1e1e30] text-[#a098b0] hover:text-[#e8e0f0] hover:border-[#302840]/60"
           )}
         >
           {t("filter_unread_only")}
