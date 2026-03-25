@@ -66,7 +66,7 @@ function PricingContent() {
 
       {/* Header */}
       <header className="relative z-10 w-full flex items-center justify-between px-6 h-16 border-b border-[#ff2d78]/20 bg-[#0a0a12]/80 backdrop-blur-md">
-        <Link href={`${BASE_PATH}/login`} className="flex items-center gap-3">
+        <Link href="/login" className="flex items-center gap-3">
           <div className="w-9 h-9 border-2 border-[#ff2d78] rounded-lg flex items-center justify-center bg-[#111118] shadow-[0_0_10px_rgba(255,45,120,0.4)]">
             <span className="font-black text-xl text-[#ff2d78]" style={{ textShadow: "0 0 8px currentColor" }}>P</span>
           </div>
@@ -75,7 +75,7 @@ function PricingContent() {
           </span>
         </Link>
         <Link
-          href={`${BASE_PATH}/login`}
+          href="/login"
           className="font-label text-[11px] uppercase tracking-widest text-[#5a5068] hover:text-[#00ffcc] transition-colors"
         >
           Já tenho conta →
