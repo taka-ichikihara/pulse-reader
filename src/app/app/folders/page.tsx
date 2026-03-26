@@ -8,12 +8,24 @@ import {
   FolderOpen,
   FolderPlus,
   Loader2,
+  Palette,
   Pencil,
   Rss,
   Search,
   Trash2,
   X,
 } from "lucide-react";
+
+const FOLDER_COLORS = [
+  { label: "Rosa", value: "#ff2d78" },
+  { label: "Ciano", value: "#00ffcc" },
+  { label: "Amarelo", value: "#ffe04a" },
+  { label: "Roxo", value: "#a855f7" },
+  { label: "Azul", value: "#3b82f6" },
+  { label: "Laranja", value: "#f97316" },
+  { label: "Verde", value: "#22c55e" },
+  { label: "Branco", value: "#e8e0f0" },
+];
 import {
   useFolders,
   useCreateFolder,
@@ -33,6 +45,8 @@ export default function FoldersPage() {
   const [newFolderName, setNewFolderName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [editColor, setEditColor] = useState<string | null>(null);
+  const [showColorPicker, setShowColorPicker] = useState<string | null>(null);
   const [managingId, setManagingId] = useState<string | null>(null);
   const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
@@ -44,15 +58,23 @@ export default function FoldersPage() {
     setNewFolderName("");
   }
 
-  function startEdit(id: string, name: string) {
+  function startEdit(id: string, name: string, color: string | null) {
     setEditingId(id);
     setEditName(name);
+    setEditColor(color);
+    setShowColorPicker(null);
   }
 
   async function saveEdit(id: string) {
     if (!editName.trim()) return;
-    await updateFolder.mutateAsync({ id, name: editName.trim() });
+    await updateFolder.mutateAsync({ id, name: editName.trim(), color: editColor });
     setEditingId(null);
+    setShowColorPicker(null);
+  }
+
+  async function handleColorChange(id: string, color: string) {
+    setShowColorPicker(null);
+    await updateFolder.mutateAsync({ id, color });
   }
 
   function startManage(folderId: string) {
@@ -362,38 +384,98 @@ export default function FoldersPage() {
                 {/* Folder header */}
                 <div className="p-5">
                   {editingId === folder.id ? (
-                    <div className="flex items-center gap-2 mb-3">
-                      <input
-                        autoFocus
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && saveEdit(folder.id)}
-                        className="flex-1 px-3 py-1.5 text-sm rounded-lg bg-[#0a0a12] border border-[#302840] text-[#e8e0f0] focus:outline-none focus:border-[#00ffcc] font-label"
-                      />
-                      <button
-                        onClick={() => saveEdit(folder.id)}
-                        className="p-1.5 text-[#00ffcc] hover:bg-[#00ffcc]/10 rounded transition-all"
-                      >
-                        <Check className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => setEditingId(null)}
-                        className="p-1.5 text-[#5a5068] hover:bg-white/5 rounded transition-all"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
+                    <div className="mb-3 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <input
+                          autoFocus
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && saveEdit(folder.id)}
+                          className="flex-1 px-3 py-1.5 text-sm rounded-lg bg-[#0a0a12] border border-[#302840] text-[#e8e0f0] focus:outline-none focus:border-[#00ffcc] font-label"
+                        />
+                        <button
+                          onClick={() => saveEdit(folder.id)}
+                          className="p-1.5 text-[#00ffcc] hover:bg-[#00ffcc]/10 rounded transition-all"
+                        >
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => { setEditingId(null); setShowColorPicker(null); }}
+                          className="p-1.5 text-[#5a5068] hover:bg-white/5 rounded transition-all"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                      {/* Inline color picker while editing */}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-label text-[#5a5068] uppercase tracking-wider">Cor:</span>
+                        {FOLDER_COLORS.map((c) => (
+                          <button
+                            key={c.value}
+                            title={c.label}
+                            onClick={() => setEditColor(c.value)}
+                            className="w-5 h-5 rounded-full border-2 transition-all"
+                            style={{
+                              backgroundColor: c.value,
+                              borderColor: editColor === c.value ? "#fff" : "transparent",
+                              boxShadow: editColor === c.value ? `0 0 6px ${c.value}` : "none",
+                            }}
+                          />
+                        ))}
+                        {editColor && (
+                          <button
+                            onClick={() => setEditColor(null)}
+                            className="text-[10px] font-label text-[#5a5068] hover:text-[#ff4444] transition-colors"
+                          >
+                            limpar
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ) : (
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <FolderOpen className="w-5 h-5 text-[#ff2d78] flex-shrink-0" />
+                        <FolderOpen
+                          className="w-5 h-5 flex-shrink-0"
+                          style={{ color: folder.color ?? "#ff2d78" }}
+                        />
                         <h3 className="font-headline font-bold text-[#e8e0f0] truncate">
                           {folder.name}
                         </h3>
                       </div>
-                      <div className="flex items-center gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity relative">
+                        {/* Color picker trigger */}
+                        <div className="relative">
+                          <button
+                            onClick={() => setShowColorPicker(showColorPicker === folder.id ? null : folder.id)}
+                            title="Mudar cor"
+                            className="p-1.5 text-[#5a5068] hover:text-[#ffe04a] hover:bg-[#ffe04a]/10 rounded transition-all"
+                          >
+                            <Palette className="w-3.5 h-3.5" />
+                          </button>
+                          {showColorPicker === folder.id && (
+                            <div
+                              className="absolute right-0 top-8 z-20 p-3 rounded-xl bg-[#0a0a12] border border-[#302840] shadow-xl flex flex-wrap gap-2 w-36"
+                              style={{ boxShadow: "0 0 20px rgba(0,0,0,0.6)" }}
+                            >
+                              {FOLDER_COLORS.map((c) => (
+                                <button
+                                  key={c.value}
+                                  title={c.label}
+                                  onClick={() => handleColorChange(folder.id, c.value)}
+                                  className="w-6 h-6 rounded-full border-2 transition-all hover:scale-110"
+                                  style={{
+                                    backgroundColor: c.value,
+                                    borderColor: folder.color === c.value ? "#fff" : "transparent",
+                                    boxShadow: folder.color === c.value ? `0 0 6px ${c.value}` : "none",
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
                         <button
-                          onClick={() => startEdit(folder.id, folder.name)}
+                          onClick={() => startEdit(folder.id, folder.name, folder.color)}
                           className="p-1.5 text-[#5a5068] hover:text-[#00ffcc] hover:bg-[#00ffcc]/10 rounded transition-all"
                         >
                           <Pencil className="w-3.5 h-3.5" />

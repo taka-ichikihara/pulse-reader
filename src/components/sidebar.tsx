@@ -127,9 +127,15 @@ export function Sidebar({ onClose, isAdmin }: SidebarProps) {
                         )}
                       />
                       {isOpen ? (
-                        <FolderOpen className="w-3.5 h-3.5 text-[#ff2d78] flex-shrink-0" />
+                        <FolderOpen
+                          className="w-3.5 h-3.5 flex-shrink-0"
+                          style={{ color: folder.color ?? "#ff2d78" }}
+                        />
                       ) : (
-                        <Folder className="w-3.5 h-3.5 text-[#ff2d78] flex-shrink-0" />
+                        <Folder
+                          className="w-3.5 h-3.5 flex-shrink-0"
+                          style={{ color: folder.color ?? "#ff2d78" }}
+                        />
                       )}
                       <span className="text-[10px] font-[family-name:var(--font-space-grotesk)] uppercase tracking-wider text-slate-400 group-hover:text-[#00ffcc] truncate">
                         {folder.name}

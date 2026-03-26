@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Bookmark, BookmarkCheck, Loader2, Share2, X } from "lucide-react";
-import { formatRelativeDate, stripHtml, basePath } from "@/lib/utils";
+import { formatRelativeDate, stripHtml, basePath, proxyImageUrl } from "@/lib/utils";
 import type { ArticleWithState } from "@/types";
 import { useToggleSaved } from "@/hooks/use-articles";
 
@@ -117,10 +117,9 @@ export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a12] via-transparent to-transparent z-10 opacity-60" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={article.image_url}
+                  src={proxyImageUrl(article.image_url) ?? article.image_url ?? ""}
                   alt={article.title}
                   className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
                   onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
                 />
                 {article.author && (

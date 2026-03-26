@@ -4,8 +4,9 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ArticleCard } from "./article-card";
 import { ArticleCardList } from "./article-card-list";
+import { ArticleModal } from "./article-modal";
 import { useArticles } from "@/hooks/use-articles";
-import type { ArticlesQuery } from "@/types";
+import type { ArticlesQuery, ArticleWithState } from "@/types";
 import { useLanguage } from "@/contexts/language-context";
 
 const PER_PAGE = 9;
@@ -21,6 +22,7 @@ export function ArticleList({ query, emptyMessage, viewMode = "grid" }: ArticleL
   const { t } = useLanguage();
   const defaultEmpty = emptyMessage ?? t("list_empty");
   const [page, setPage] = useState(1);
+  const [selectedArticle, setSelectedArticle] = useState<ArticleWithState | null>(null);
 
   if (isLoading) {
     return viewMode === "grid" ? (
@@ -92,61 +94,70 @@ export function ArticleList({ query, emptyMessage, viewMode = "grid" }: ArticleL
   }
 
   return (
-    <div>
-      {viewMode === "grid" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visible.map((article) => (
-            <ArticleCard key={article.id} article={article} />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {visible.map((article) => (
-            <ArticleCardList key={article.id} article={article} />
-          ))}
-        </div>
-      )}
+    <>
+      <div>
+        {viewMode === "grid" ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {visible.map((article) => (
+              <ArticleCard key={article.id} article={article} onOpen={setSelectedArticle} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {visible.map((article) => (
+              <ArticleCardList key={article.id} article={article} onOpen={setSelectedArticle} />
+            ))}
+          </div>
+        )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="mt-12 flex justify-center items-center gap-2">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="w-10 h-10 flex items-center justify-center rounded border border-[#302840]/30 text-[#a098b0] hover:border-[#ff2d78] hover:text-[#ff2d78] transition-colors disabled:opacity-30 disabled:hover:border-[#302840]/30 disabled:hover:text-[#a098b0]"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="mt-12 flex justify-center items-center gap-2">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="w-10 h-10 flex items-center justify-center rounded border border-[#302840]/30 text-[#a098b0] hover:border-[#ff2d78] hover:text-[#ff2d78] transition-colors disabled:opacity-30 disabled:hover:border-[#302840]/30 disabled:hover:text-[#a098b0]"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
 
-          {getPageNumbers().map((p, i) =>
-            p === "..." ? (
-              <span key={`dots-${i}`} className="text-[#a098b0] px-2 font-label">
-                ...
-              </span>
-            ) : (
-              <button
-                key={p}
-                onClick={() => setPage(p)}
-                className={
-                  p === page
-                    ? "w-10 h-10 flex items-center justify-center rounded bg-[#ff2d78] text-white font-label font-bold shadow-[0_0_12px_rgba(255,45,120,0.4)]"
-                    : "w-10 h-10 flex items-center justify-center rounded border border-[#302840]/30 text-[#a098b0] hover:border-[#ff2d78] hover:text-[#ff2d78] transition-colors font-label"
-                }
-              >
-                {p}
-              </button>
-            )
-          )}
+            {getPageNumbers().map((p, i) =>
+              p === "..." ? (
+                <span key={`dots-${i}`} className="text-[#a098b0] px-2 font-label">
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={p}
+                  onClick={() => setPage(p)}
+                  className={
+                    p === page
+                      ? "w-10 h-10 flex items-center justify-center rounded bg-[#ff2d78] text-white font-label font-bold shadow-[0_0_12px_rgba(255,45,120,0.4)]"
+                      : "w-10 h-10 flex items-center justify-center rounded border border-[#302840]/30 text-[#a098b0] hover:border-[#ff2d78] hover:text-[#ff2d78] transition-colors font-label"
+                  }
+                >
+                  {p}
+                </button>
+              )
+            )}
 
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-            className="w-10 h-10 flex items-center justify-center rounded border border-[#302840]/30 text-[#a098b0] hover:border-[#ff2d78] hover:text-[#ff2d78] transition-colors disabled:opacity-30 disabled:hover:border-[#302840]/30 disabled:hover:text-[#a098b0]"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-    </div>
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="w-10 h-10 flex items-center justify-center rounded border border-[#302840]/30 text-[#a098b0] hover:border-[#ff2d78] hover:text-[#ff2d78] transition-colors disabled:opacity-30 disabled:hover:border-[#302840]/30 disabled:hover:text-[#a098b0]"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Modal lives here — never unmounts when article leaves the list */}
+      <ArticleModal
+        article={selectedArticle}
+        open={!!selectedArticle}
+        onClose={() => setSelectedArticle(null)}
+      />
+    </>
   );
 }
