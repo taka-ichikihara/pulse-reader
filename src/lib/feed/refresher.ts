@@ -68,7 +68,11 @@ export async function refreshSource(source: Source): Promise<RefreshResult> {
     try {
       const result = await db`
         INSERT INTO articles ${db(batch)}
-        ON CONFLICT (source_id, guid) DO NOTHING
+        ON CONFLICT (source_id, guid) DO UPDATE SET
+          image_url = CASE
+            WHEN articles.image_url IS NULL THEN EXCLUDED.image_url
+            ELSE articles.image_url
+          END
         RETURNING id
       `;
       inserted += result.length;

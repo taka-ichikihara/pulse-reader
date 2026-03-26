@@ -1,5 +1,9 @@
 import Parser from "rss-parser";
-import { sha1 } from "@/lib/utils";
+import crypto from "crypto";
+
+function sha1(input: string): string {
+  return crypto.createHash("sha1").update(input).digest("hex");
+}
 import type { ParsedFeed, ParsedFeedItem } from "@/types";
 
 // Custom fields for media content (thumbnails, enclosures)
@@ -9,10 +13,11 @@ type CustomFeed = {
 };
 
 type CustomItem = {
-  "media:content": { $: { url: string } };
+  "media:content": { $: { url: string; medium?: string } } | Array<{ $: { url: string; medium?: string } }>;
   "media:thumbnail": { $: { url: string } };
   enclosure: { url: string; type: string };
   "content:encoded": string;
+  "itunes:image": { $: { href: string } };
 };
 
 const parser = new Parser<CustomFeed, CustomItem>({
@@ -23,6 +28,7 @@ const parser = new Parser<CustomFeed, CustomItem>({
       ["media:thumbnail", "media:thumbnail"],
       ["enclosure", "enclosure"],
       ["content:encoded", "content:encoded"],
+      ["itunes:image", "itunes:image"],
     ],
   },
   timeout: 15_000,
@@ -35,18 +41,65 @@ const parser = new Parser<CustomFeed, CustomItem>({
   },
 });
 
-function extractImageUrl(item: Parser.Item & CustomItem): string | null {
-  // Priority: media:thumbnail > media:content > enclosure (image/*) > og:image in content
-  if (item["media:thumbnail"]?.$.url) return item["media:thumbnail"].$.url;
-  if (item["media:content"]?.$.url) return item["media:content"].$.url;
-  if (item.enclosure?.url && item.enclosure.type?.startsWith("image/")) {
-    return item.enclosure.url;
+function resolveUrl(url: string, baseUrl?: string): string {
+  if (!url) return url;
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("//")) return url;
+  if (baseUrl) {
+    try { return new URL(url, baseUrl).toString(); } catch { /* ignore */ }
+  }
+  return url;
+}
+
+/**
+ * Returns false for tracking pixels, data URIs, and tiny/zero-dimension images
+ * that commonly appear as the first <img> in feed HTML (author avatars, share buttons, etc.)
+ */
+function isUsableImg(src: string, imgTag: string): boolean {
+  if (!src || src.startsWith("data:")) return false;
+  if (/width=["']?0["']?/i.test(imgTag) || /height=["']?0["']?/i.test(imgTag)) return false;
+  if (/width=["']?1["']?/i.test(imgTag) && /height=["']?1["']?/i.test(imgTag)) return false;
+  return true;
+}
+
+function extractImageUrl(item: Parser.Item & CustomItem, baseUrl?: string): string | null {
+  // Priority: media:thumbnail > media:content > enclosure (image/*) > itunes:image > <img> in content
+
+  if (item["media:thumbnail"]?.$.url) return resolveUrl(item["media:thumbnail"].$.url, baseUrl);
+
+  // media:content can be array or single object
+  const mc = item["media:content"];
+  if (mc) {
+    const arr = Array.isArray(mc) ? mc : [mc];
+    for (const entry of arr) {
+      if (entry?.$.url) return resolveUrl(entry.$.url, baseUrl);
+    }
   }
 
-  // Try to extract first <img> from content:encoded or content
+  if (item.enclosure?.url && item.enclosure.type?.startsWith("image/")) {
+    return resolveUrl(item.enclosure.url, baseUrl);
+  }
+
+  if (item["itunes:image"]?.$.href) return resolveUrl(item["itunes:image"].$.href, baseUrl);
+
+  // Extract from content HTML — iterate all <img> tags, skip tracking pixels / avatars
   const html = item["content:encoded"] ?? item.content ?? "";
-  const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-  if (match?.[1]) return match[1];
+  if (html) {
+    const imgRegex = /<img([^>]+)>/gi;
+    let m: RegExpExecArray | null;
+    while ((m = imgRegex.exec(html)) !== null) {
+      const attrs = m[1];
+      // Prefer data-lazy-src / data-src (lazy-loaded images — WordPress, Ghost, Substack)
+      const lazySrc = attrs.match(/data-lazy-src=["']([^"']+)["']/i)
+        ?? attrs.match(/data-src=["']([^"']+)["']/i);
+      if (lazySrc?.[1] && isUsableImg(lazySrc[1], attrs)) {
+        return resolveUrl(lazySrc[1], baseUrl);
+      }
+      const src = attrs.match(/\bsrc=["']([^"']+)["']/i);
+      if (src?.[1] && isUsableImg(src[1], attrs)) {
+        return resolveUrl(src[1], baseUrl);
+      }
+    }
+  }
 
   return null;
 }
@@ -185,9 +238,12 @@ export async function parseFeed(feedUrl: string): Promise<ParsedFeed> {
     }
   }
 
+  const siteBase = feed.link?.trim() ?? feedUrl;
+
   const items: ParsedFeedItem[] = (feed.items ?? []).map((item) => {
     const customItem = item as Parser.Item & CustomItem;
     const rawHtml = customItem["content:encoded"] ?? item.content ?? null;
+    const articleBase = item.link?.trim() ?? siteBase;
     return {
       guid: buildGuid(item, feedUrl),
       title: item.title?.trim() ?? "Untitled",
@@ -198,7 +254,7 @@ export async function parseFeed(feedUrl: string): Promise<ParsedFeed> {
         : null,
       summary: extractSummary(customItem),
       content_html: rawHtml ? sanitizeHtml(rawHtml) : null,
-      image_url: extractImageUrl(customItem),
+      image_url: extractImageUrl(customItem, articleBase),
     };
   });
 

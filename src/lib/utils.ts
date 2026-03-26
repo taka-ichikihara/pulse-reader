@@ -1,14 +1,8 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
-import crypto from "crypto";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
-}
-
-/** Create a stable hash from a string — used as fallback GUID */
-export function sha1(input: string): string {
-  return crypto.createHash("sha1").update(input).digest("hex");
 }
 
 /** Truncate a string to maxLen, appending "…" if needed */
@@ -59,3 +53,13 @@ export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Base path prefix for client-side API fetch calls (empty in dev, /pulse-reader in prod) */
 export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+/**
+ * Wraps an external image URL through the local proxy route.
+ * Solves mixed-content (HTTP on HTTPS page) and hotlink-protection issues.
+ * Returns null/undefined as-is so callers can fall back to the placeholder.
+ */
+export function proxyImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  return `${basePath}/api/image-proxy?url=${encodeURIComponent(url)}`;
+}
