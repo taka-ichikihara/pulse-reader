@@ -1,4 +1,32 @@
 import { type ClassValue, clsx } from "clsx";
+
+/**
+ * Decodifica entidades HTML (ex: &#8217; → ', &amp; → &)
+ * Funciona tanto no browser (via textarea) quanto no servidor (regex básico)
+ */
+export function decodeHtmlEntities(str: string | null | undefined): string {
+  if (!str) return "";
+  // No browser usamos o truque do textarea
+  if (typeof window !== "undefined" && typeof document !== "undefined") {
+    try {
+      const txt = document.createElement("textarea");
+      txt.innerHTML = str;
+      return txt.value;
+    } catch {
+      // fallback abaixo
+    }
+  }
+  // Fallback SSR — cobre os casos mais comuns em feeds RSS
+  return str
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#039;/gi, "'")
+    .replace(/&apos;/gi, "'");
+}
 import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
@@ -57,9 +85,41 @@ export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 /**
  * Wraps an external image URL through the local proxy route.
  * Solves mixed-content (HTTP on HTTPS page) and hotlink-protection issues.
+ * Decodes HTML entities in the URL (e.g. &#038; → &) before encoding.
  * Returns null/undefined as-is so callers can fall back to the placeholder.
  */
 export function proxyImageUrl(url: string | null | undefined): string | null {
   if (!url) return null;
-  return `${basePath}/api/image-proxy?url=${encodeURIComponent(url)}`;
+  // Decodifica entidades HTML na URL (ex: &#038; → &, &amp; → &)
+  const cleanUrl = decodeHtmlEntities(url);
+  return `${basePath}/api/image-proxy?url=${encodeURIComponent(cleanUrl)}`;
+}
+
+/**
+ * Extrai a URL da primeira <img> encontrada em um HTML de conteúdo.
+ * Usado como fallback de thumbnail quando image_url é null.
+ * Prefere data-lazy-src / data-src (WordPress, Ghost, Substack) antes de src.
+ */
+export function extractFirstImageFromHtml(html: string | null | undefined): string | null {
+  if (!html) return null;
+  // Tenta lazy-src primeiro (mais comum em feeds modernos)
+  const lazy = html.match(/<img[^>]+data-lazy-src=["']([^"']+)["']/i)
+    ?? html.match(/<img[^>]+data-src=["']([^"']+)["']/i);
+  if (lazy?.[1] && !lazy[1].startsWith('data:')) return lazy[1];
+  // src padrão
+  const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (m?.[1] && !m[1].startsWith('data:')) return m[1];
+  return null;
+}
+
+/**
+ * Resolve a melhor URL de thumbnail disponível para um artigo:
+ * 1. image_url do banco
+ * 2. Primeira imagem extraída do content_html
+ */
+export function resolveArticleThumbnail(
+  imageUrl: string | null | undefined,
+  contentHtml: string | null | undefined
+): string | null {
+  return imageUrl ?? extractFirstImageFromHtml(contentHtml);
 }

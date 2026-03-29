@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Bookmark, BookmarkCheck, Loader2, Share2, X } from "lucide-react";
-import { formatRelativeDate, stripHtml, basePath, proxyImageUrl } from "@/lib/utils";
+import { formatRelativeDate, stripHtml, basePath, proxyImageUrl, decodeHtmlEntities, resolveArticleThumbnail } from "@/lib/utils";
 import type { ArticleWithState } from "@/types";
 import { useToggleSaved } from "@/hooks/use-articles";
 
@@ -15,7 +15,9 @@ interface ArticleModalProps {
 export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
   const toggleSaved = useToggleSaved();
   const [fullContent, setFullContent] = useState<string | null>(null);
+  const [fetchedImageUrl, setFetchedImageUrl] = useState<string | null>(null);
   const [fetchingFull, setFetchingFull] = useState(false);
+  const [heroError, setHeroError] = useState(false); // true = proxy falhou E URL direta também
 
   useEffect(() => {
     if (!open) return;
@@ -24,19 +26,30 @@ export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  // Reseta o erro da hero quando abre um artigo diferente
+  useEffect(() => {
+    setHeroError(false);
+  }, [article?.id]);
+
+
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
   useEffect(() => {
-    if (!open || !article) { setFullContent(null); return; }
-    if (article.content_html) { setFullContent(null); return; }
+    if (!open || !article) { setFullContent(null); setFetchedImageUrl(null); setHeroError(false); return; }
 
+    // Sempre busca o post completo via Readability, mesmo que content_html exista no DB
+    // content_html do RSS pode ser truncado — queremos o artigo inteiro
     setFetchingFull(true);
+    setHeroError(false); // reset erro ao abrir novo artigo
     fetch(`${basePath}/api/article-content?url=${encodeURIComponent(article.url)}`)
       .then((r) => r.json())
-      .then((data) => { if (data.content) setFullContent(data.content); })
+      .then((data) => {
+        if (data.content) setFullContent(data.content);
+        if (data.lead_image_url) setFetchedImageUrl(data.lead_image_url);
+      })
       .catch(() => null)
       .finally(() => setFetchingFull(false));
   }, [open, article]);
@@ -44,9 +57,17 @@ export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
   if (!open || !article) return null;
 
   const timeAgo = formatRelativeDate(article.published_at ?? article.created_at);
-  const displayContent = article.content_html ?? fullContent;
+  // fullContent (Readability) tem prioridade sobre content_html do RSS (pode ser truncado)
+  const displayContent = fullContent ?? article.content_html;
   const hasContent = !!displayContent;
   const fallbackText = stripHtml(article.summary ?? "");
+  // Prioridade: image_url do banco → lead_image_url da API → extraído do content
+  // Decodifica entidades HTML na URL (ex: &#038; → &) para o proxy funcionar corretamente
+  const rawHeroUrl = article.image_url
+    ?? fetchedImageUrl
+    ?? resolveArticleThumbnail(null, fullContent)
+    ?? resolveArticleThumbnail(null, article.content_html);
+  const heroImageUrl = rawHeroUrl ? decodeHtmlEntities(rawHeroUrl) : null;
 
   return (
     <div className="fixed inset-0 z-50 flex" onClick={onClose}>
@@ -97,30 +118,20 @@ export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
               <span className="text-[#a098b0]">{timeAgo}</span>
             </div>
 
-            {/* Title */}
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-headline font-extrabold leading-tight text-[#e8e0f0] tracking-tighter mb-4">
-              {article.title}
-            </h1>
-
-            {/* Summary */}
-            {article.summary && (
-              <p className="text-lg text-[#a098b0] font-body leading-relaxed max-w-3xl mb-8">
-                {stripHtml(article.summary)}
-              </p>
-            )}
-
-            {/* Hero image */}
-            {article.image_url && (
-              <div className="relative w-full aspect-[21/9] rounded-xl overflow-hidden mb-10"
+            {/* Hero image — ANTES do título, para visual correto */}
+            {heroImageUrl && !heroError && (
+              <div className="relative w-full aspect-[21/9] rounded-xl overflow-hidden mb-8"
                 style={{ border: "1px solid rgba(255, 45, 120, 0.3)" }}
               >
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a12] via-transparent to-transparent z-10 opacity-60" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a12] via-transparent to-transparent z-10 opacity-40" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={proxyImageUrl(article.image_url) ?? article.image_url ?? ""}
+                  key={heroImageUrl}
+                  src={proxyImageUrl(heroImageUrl) ?? heroImageUrl}
                   alt={article.title}
                   className="w-full h-full object-cover"
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                  loading="eager"
+                  onError={() => setHeroError(true)}
                 />
                 {article.author && (
                   <div className="absolute bottom-3 left-5 z-20 font-label text-[10px] text-white/40 uppercase tracking-widest">
@@ -129,6 +140,11 @@ export function ArticleModal({ article, open, onClose }: ArticleModalProps) {
                 )}
               </div>
             )}
+
+            {/* Title */}
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-headline font-extrabold leading-tight text-[#e8e0f0] tracking-tighter mb-4">
+              {decodeHtmlEntities(article.title)}
+            </h1>
 
             {/* Article body */}
             {fetchingFull ? (

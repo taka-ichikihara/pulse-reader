@@ -1,7 +1,7 @@
 "use client";
 
 import { Bookmark, BookmarkCheck, CheckCircle2, Circle, Clock } from "lucide-react";
-import { cn, formatRelativeDate, stripHtml, proxyImageUrl } from "@/lib/utils";
+import { cn, formatRelativeDate, stripHtml, proxyImageUrl, decodeHtmlEntities, resolveArticleThumbnail } from "@/lib/utils";
 import type { ArticleWithState } from "@/types";
 import { useMarkRead, useToggleSaved } from "@/hooks/use-articles";
 
@@ -61,7 +61,7 @@ export function ArticleCardList({ article, onOpen }: ArticleCardListProps) {
       <div className="relative w-40 sm:w-48 flex-shrink-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={proxyImageUrl(article.image_url) ?? PLACEHOLDER}
+          src={proxyImageUrl(resolveArticleThumbnail(article.image_url, article.content_html)) ?? PLACEHOLDER}
           alt={article.title}
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           loading="lazy"
@@ -98,7 +98,7 @@ export function ArticleCardList({ article, onOpen }: ArticleCardListProps) {
 
           {/* Title */}
           <h3 className="font-headline font-bold text-base text-[#e8e0f0] line-clamp-1 leading-snug transition-colors duration-200 group-hover:text-[#ff2d78]">
-            {article.title}
+            {decodeHtmlEntities(article.title)}
           </h3>
 
           {/* Snippet */}
