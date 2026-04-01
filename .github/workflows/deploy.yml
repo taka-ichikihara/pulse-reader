@@ -47,7 +47,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            NEXT_PUBLIC_BASE_PATH=
+            NEXT_PUBLIC_BASE_PATH=/pulse-reader
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -74,7 +74,7 @@ jobs:
             docker service update \
               --image "$IMAGE" \
               --with-registry-auth \
-              taketakeia_pulse-reader
+              taketakeia-pulse-reader
 
             echo "🧹 Removendo imagens antigas..."
             docker image prune -f
