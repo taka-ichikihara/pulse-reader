@@ -2,6 +2,29 @@ import { parseFeed, discoverFeedUrl } from "./parser";
 import { db } from "@/lib/db";
 import type { Source } from "@/types";
 
+/** Tenta extrair og:image ou twitter:image da página do artigo. Retorna null se falhar. */
+async function fetchOgImage(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(4_000),
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseReader/1.0)" },
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const match =
+      html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ??
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i) ??
+      html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i) ??
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i);
+    const raw = match?.[1];
+    if (!raw || raw.startsWith("data:")) return null;
+    // Resolve URL relativa
+    return new URL(raw, url).href;
+  } catch {
+    return null;
+  }
+}
+
 export interface RefreshResult {
   source_id: string;
   inserted: number;
@@ -53,7 +76,16 @@ export async function refreshSource(source: Source): Promise<RefreshResult> {
   let skipped = 0;
 
   for (let i = 0; i < parsed.items.length; i += BATCH) {
-    const batch = parsed.items.slice(i, i + BATCH).map((item) => ({
+    const rawBatch = parsed.items.slice(i, i + BATCH);
+
+    // Para itens sem image_url, busca og:image em paralelo (best-effort, não bloqueia se falhar)
+    const ogImages = await Promise.all(
+      rawBatch.map((item) =>
+        item.image_url || !item.url ? Promise.resolve(null) : fetchOgImage(item.url)
+      )
+    );
+
+    const batch = rawBatch.map((item, idx) => ({
       source_id: source.id,
       guid: item.guid,
       title: item.title,
@@ -62,7 +94,7 @@ export async function refreshSource(source: Source): Promise<RefreshResult> {
       published_at: item.published_at?.toISOString() ?? null,
       summary: item.summary ?? null,
       content_html: item.content_html ?? null,
-      image_url: item.image_url ?? null,
+      image_url: item.image_url ?? ogImages[idx] ?? null,
     }));
 
     try {
