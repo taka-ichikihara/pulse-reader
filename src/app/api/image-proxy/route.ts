@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
       .webp({ quality: 82 })
       .toBuffer();
 
-    return new NextResponse(optimized, {
+    return new NextResponse(new Uint8Array(optimized), {
       headers: {
         "Content-Type": "image/webp",
         "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
