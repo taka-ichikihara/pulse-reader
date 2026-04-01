@@ -31,6 +31,7 @@ function decodeHtmlEntitiesInUrl(url: string): string {
  * Resolve URLs relativas usando a URL base do artigo.
  */
 function proxyAllImages(html: string, baseUrl: string): string {
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
   const origin = new URL(baseUrl).origin;
 
   return html.replace(/<img([^>]*?)>/gi, (fullTag, attrs: string) => {
@@ -49,7 +50,7 @@ function proxyAllImages(html: string, baseUrl: string): string {
           } catch {
             return `${prefix}${rawSrc}${suffix}`; // URL inválida — mantém original
           }
-          const proxied = `/api/image-proxy?url=${encodeURIComponent(absoluteUrl)}`;
+          const proxied = `${basePath}/api/image-proxy?url=${encodeURIComponent(absoluteUrl)}`;
           return `${prefix}${proxied}${suffix}`;
         }
       );
